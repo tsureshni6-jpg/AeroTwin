@@ -1,0 +1,1895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In &amp; Sign Up</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap"
+    rel="stylesheet"
+  />
+  <style>
+    :root {
+      /* Surfaces (100% Solid Matte Warm Off-White) */
+      --bg-canvas: #FAF8F5;
+      --surface-card: #FFFFFF;
+      --surface-input: #F8F7FA;
+      --surface-subtle: #F3F0F8;
+      --border-card: #E4DFEC;
+      --border-input: #DFDAE8;
+      --border-input-hover: #C5BDD4;
+
+      /* Ink */
+      --ink-primary: #141218;
+      --ink-secondary: #4C4757;
+      --ink-muted: #6E687A;
+
+      /* Unified Matte Blue Brand Identity (Zero Green, Zero Neon) */
+      --brand: #1D5FD1;
+      --brand-hover: #164CAA;
+      --brand-deep: #0F3A85;
+      --brand-tint: #EAF2FF;
+
+      /* Semantic Status (Missing-Field Crimson Reserved Strictly for Errors) */
+      --status-error-border: #DC2626;
+      --status-error-text: #B91C1C;
+      --status-error-bg: #FEF2F2;
+
+      /* Typography */
+      --font-display: 'Bricolage Grotesque', 'Archivo', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-sans: 'Archivo', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+      /* Motion (Compositor-Only 120fps Curve) */
+      --ease-sweep: cubic-bezier(0.65, 0, 0.35, 1);
+      --ease-reveal: cubic-bezier(0.22, 1, 0.36, 1);
+      --dur-sweep: 580ms;
+      --stagger-step: 32ms;
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    ::selection {
+      background: var(--brand-tint);
+      color: var(--brand);
+    }
+
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      color: var(--ink-primary);
+      background: linear-gradient(165deg,#06163A 0%,#0F3F8F 55%,#8CBCF5 100%) fixed;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+      display: grid;
+      place-items: center;
+      min-height: 100dvh;
+      padding: 24px 16px;
+    }
+
+    .stage {
+      width: 100%;
+      max-width: 920px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .portal-card {
+      position: relative;
+      width: 100%;
+      min-height: 604px;
+      background-color: var(--surface-card);
+      border: 1px solid var(--border-card);
+      border-radius: 18px;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      box-shadow: 0 24px 48px -24px rgba(8, 32, 82, 0.16);
+    }
+
+    /* ============================================================
+       FORM PANES (Optically Centered Within Visible White Area)
+       ============================================================ */
+    .form-pane {
+      position: relative;
+      z-index: 2;
+      grid-row: 1;
+      padding: 36px 40px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      background-color: var(--surface-card);
+    }
+
+    .form-pane--signin {
+      grid-column: 1;
+      padding: 36px 26px 36px 52px;
+    }
+
+    .form-pane--signup {
+      grid-column: 2;
+      padding: 36px 54px 36px 18px;
+    }
+
+    /* Inactive pane stays in layout grid but invisible and inert */
+    .portal-card[data-mode="signin"] .form-pane--signup,
+    .portal-card[data-mode="signup"] .form-pane--signin {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    /* 120fps Compositor-Only Reveal (transform + opacity ONLY, zero blur) */
+    [data-reveal] {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+      transition:
+        opacity 260ms var(--ease-reveal),
+        transform 320ms var(--ease-reveal);
+      transition-delay: calc(var(--i, 0) * var(--stagger-step));
+    }
+
+    /* Outgoing form clears cleanly ahead of sweep */
+    .form-pane.is-leaving [data-reveal] {
+      opacity: 0;
+      transition:
+        opacity 140ms ease,
+        transform 180ms ease;
+      transition-delay: 0ms;
+    }
+
+    .form-pane--signin.is-leaving [data-reveal] {
+      transform: translate3d(-12px, 0, 0);
+    }
+
+    .form-pane--signup.is-leaving [data-reveal] {
+      transform: translate3d(12px, 0, 0);
+    }
+
+    /* Incoming form initial pre-reveal pose while 100% covered */
+    .form-pane.is-staging [data-reveal] {
+      opacity: 0;
+      transition: none;
+    }
+
+    .form-pane--signup.is-staging [data-reveal] {
+      transform: translate3d(16px, 0, 0);
+    }
+
+    .form-pane--signin.is-staging [data-reveal] {
+      transform: translate3d(-16px, 0, 0);
+    }
+
+    /* Typography */
+    .form-title {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: 1.95rem;
+      font-weight: 700;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      color: var(--ink-primary);
+    }
+
+    .form-subtitle {
+      margin: 0 0 22px;
+      font-size: 0.9375rem;
+      font-weight: 400;
+      line-height: 1.5;
+      color: var(--ink-secondary);
+    }
+
+    /* Form Controls */
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      line-height: 1.3;
+      letter-spacing: 0.01em;
+      color: var(--ink-primary);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-icon {
+      position: absolute;
+      left: 13px;
+      width: 17px;
+      height: 17px;
+      color: var(--ink-muted);
+      pointer-events: none;
+      transition: color 150ms ease;
+    }
+
+    input[type="text"],
+    input[type="email"],
+    input[type="password"] {
+      width: 100%;
+      height: 44px;
+      padding: 0 14px 0 40px;
+      font-family: var(--font-sans);
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--ink-primary);
+      background-color: var(--surface-input);
+      border: 1px solid var(--border-input);
+      border-radius: 10px;
+      caret-color: var(--brand);
+      transition:
+        border-color 150ms ease,
+        background-color 150ms ease,
+        box-shadow 150ms ease;
+    }
+
+    input.has-toggle {
+      padding-right: 44px;
+    }
+
+    input::placeholder {
+      color: var(--ink-muted);
+      font-weight: 400;
+    }
+
+    input:hover:not(:disabled):not([aria-invalid="true"]) {
+      border-color: var(--border-input-hover);
+      background-color: var(--surface-subtle);
+    }
+
+    input:focus {
+      outline: none;
+      background-color: var(--surface-card);
+      border-color: var(--brand);
+      box-shadow: 0 0 0 3px rgba(29, 95, 209, 0.15);
+    }
+
+    .input-wrap:focus-within .input-icon {
+      color: var(--brand);
+    }
+
+    /* Missing / Invalid State — Unmistakable Crimson vs Cobalt Brand */
+    input[aria-invalid="true"] {
+      border-color: var(--status-error-border);
+      background-color: var(--status-error-bg);
+      caret-color: var(--status-error-border);
+    }
+
+    input[aria-invalid="true"]:focus {
+      border-color: var(--status-error-border);
+      box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+    }
+
+    .input-wrap:has(input[aria-invalid="true"]) .input-icon {
+      color: var(--status-error-text);
+    }
+
+    .toggle-pw {
+      position: absolute;
+      right: 6px;
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+
+    .toggle-pw:hover {
+      background-color: var(--surface-subtle);
+      color: var(--ink-primary);
+    }
+
+    .toggle-pw:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    .toggle-pw .is-hidden {
+      display: none;
+    }
+
+    /* Reserved height slot prevents layout shift on error */
+    .field-error {
+      min-height: 18px;
+      font-size: 0.78125rem;
+      font-weight: 600;
+      line-height: 1.3;
+      color: var(--status-error-text);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      opacity: 0;
+      transition: opacity 150ms ease;
+      pointer-events: none;
+    }
+
+    .field-error svg {
+      flex-shrink: 0;
+      display: none;
+    }
+
+    .field-error.is-visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .field-error.is-visible svg {
+      display: block;
+    }
+
+    .text-link {
+      background: none;
+      border: 0;
+      padding: 2px 5px;
+      margin: -2px -5px;
+      border-radius: 6px;
+      font-family: var(--font-sans);
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--brand);
+      cursor: pointer;
+      text-decoration: none;
+      transition: color 150ms ease, background-color 150ms ease;
+    }
+
+    .text-link:hover {
+      color: var(--brand-hover);
+      background-color: var(--brand-tint);
+    }
+
+    .text-link:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      margin-top: 6px;
+      height: 46px;
+      padding: 0 22px;
+      border: 0;
+      border-radius: 10px;
+      background-color: var(--brand);
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 2px 0 rgba(8, 32, 82, 0.28);
+      transition:
+        background-color 160ms ease,
+        transform 150ms var(--ease-reveal),
+        box-shadow 150ms ease;
+    }
+
+    .btn-primary svg {
+      transition: transform 200ms var(--ease-reveal);
+    }
+
+    .btn-primary:hover {
+      background-color: var(--brand-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 10px -2px rgba(15, 58, 133, 0.34);
+    }
+
+    .btn-primary:hover svg {
+      transform: translateX(3px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px) scale(0.985);
+      box-shadow: 0 1px 0 rgba(8, 32, 82, 0.24);
+    }
+
+    .btn-primary:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 3px;
+    }
+
+    /* Social / Quick Auth Row */
+    .oauth-divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 12px 0 10px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .oauth-divider::before,
+    .oauth-divider::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background-color: var(--border-card);
+    }
+
+    .oauth-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn-oauth {
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-card);
+      background-color: var(--surface-card);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: 0.84375rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition:
+        background-color 150ms ease,
+        border-color 150ms ease,
+        transform 120ms ease;
+    }
+
+    .btn-oauth:hover {
+      background-color: var(--surface-input);
+      border-color: var(--border-input-hover);
+      transform: translateY(-1px);
+    }
+
+    .btn-oauth:active {
+      transform: scale(0.985);
+    }
+
+    .btn-oauth:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+
+    .form-footer {
+      margin: 12px 0 0;
+      font-size: 0.875rem;
+      color: var(--ink-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Status Banner (Crimson Error / Blue Confirmed — Zero Green) */
+    /* Collapsed when idle so forms sit vertically dead-center */
+    .status-banner {
+      display: none;
+      align-items: center;
+      gap: 9px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      font-size: 0.8125rem;
+      font-weight: 600;
+      line-height: 1.35;
+      margin-top: 10px;
+      border: 1px solid transparent;
+    }
+
+    .status-banner.is-visible {
+      display: flex;
+    }
+
+    .status-banner--confirmed {
+      background-color: var(--brand-tint);
+      color: var(--brand);
+      border-color: rgba(29, 95, 209, 0.3);
+    }
+
+    .status-banner--error {
+      background-color: var(--status-error-bg);
+      color: var(--status-error-text);
+      border-color: rgba(220, 38, 38, 0.35);
+    }
+
+    .status-banner svg {
+      flex-shrink: 0;
+    }
+
+    /* ============================================================
+       UNIFIED MATTE BLUE DIAGONAL SWEEP CURTAIN
+       #1D5FD1 across both Sign In & Sign Up — 100% Opaque
+       ============================================================ */
+    .curtain-bg {
+      position: absolute;
+      top: -2px;
+      bottom: -2px;
+      left: 0;
+      width: 200%;
+      z-index: 6;
+      pointer-events: none;
+      transform-origin: 0 0;
+      background: linear-gradient(150deg, #2E7BE8 0%, var(--brand) 46%, #0B2A66 100%);
+      box-shadow:
+        inset 1px 0 0 rgba(255, 255, 255, 0.16),
+        inset -1px 0 0 rgba(255, 255, 255, 0.16),
+        -14px 0 32px rgba(8, 32, 82, 0.16),
+        14px 0 32px rgba(8, 32, 82, 0.16);
+      will-change: transform;
+      /* Resting Sign In position: 24.5% of 200% = 49% of card width, "\" slant */
+      transform: translate3d(24.5%, 0, 0) skewX(9deg);
+      transition: transform var(--dur-sweep) var(--ease-sweep);
+    }
+
+    /* Subtle tonal architectural linework on curtain */
+    .curtain-bg::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: repeating-linear-gradient(
+        0deg,
+        rgba(255, 255, 255, 0.045) 0px,
+        rgba(255, 255, 255, 0.045) 1px,
+        transparent 1px,
+        transparent 44px
+      );
+      pointer-events: none;
+    }
+
+    /* Resting Sign Up position: -81% of 200% = -162% (+200% = 38% top -> ~48% bottom) */
+    .portal-card[data-curtain="signup"] .curtain-bg {
+      transform: translate3d(-81%, 0, 0) skewX(9deg);
+    }
+
+    /* Mobile-only vertical GPU wipe layer (inactive on desktop) */
+    .curtain-mobile-wipe {
+      display: none;
+    }
+
+    /* Curtain Copy Panels (Editorial Top-to-Bottom Composition) */
+    .curtain-panel {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 44%;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 20px;
+      color: #FFFFFF;
+      transition:
+        opacity 260ms ease,
+        transform 320ms var(--ease-reveal);
+    }
+
+    .curtain-panel--signin {
+      right: 0;
+      padding: 40px 40px 38px 62px;
+    }
+
+    .curtain-panel--signup {
+      left: 0;
+      padding: 40px 58px 38px 44px;
+    }
+
+    .curtain-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      background-color: rgba(255, 255, 255, 0.08);
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: #EAF2FF;
+    }
+
+    .curtain-main {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 14px;
+    }
+
+    .curtain-foot {
+      width: 100%;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78125rem;
+      font-weight: 500;
+      color: rgba(243, 239, 248, 0.86);
+    }
+
+    .curtain-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .portal-card[data-mode="signin"] .curtain-panel--signup,
+    .portal-card[data-mode="signup"] .curtain-panel--signin {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .curtain-panel.is-leaving {
+      opacity: 0;
+      transform: translate3d(0, 8px, 0);
+      transition:
+        opacity 150ms ease,
+        transform 150ms ease;
+    }
+
+    .curtain-panel.is-staging {
+      opacity: 0;
+      transform: translate3d(0, 10px, 0);
+      transition: none;
+    }
+
+    .curtain-title {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(1.95rem, 2.8vw, 2.45rem);
+      font-weight: 700;
+      line-height: 1.04;
+      letter-spacing: -0.035em;
+      color: #FFFFFF;
+    }
+
+    .curtain-copy {
+      margin: 0;
+      font-size: 0.9375rem;
+      font-weight: 400;
+      line-height: 1.55;
+      color: #EAF2FF;
+      max-width: 26ch;
+    }
+
+    .btn-curtain {
+      margin-top: 6px;
+      height: 44px;
+      padding: 0 22px;
+      border-radius: 10px;
+      border: 0;
+      background-color: #FFFFFF;
+      color: var(--brand);
+      font-family: var(--font-sans);
+      font-size: 0.9375rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 2px 0 rgba(8, 32, 82, 0.22);
+      transition:
+        background-color 160ms ease,
+        color 160ms ease,
+        transform 150ms var(--ease-reveal),
+        box-shadow 150ms ease;
+    }
+
+    .btn-curtain svg {
+      transition: transform 200ms var(--ease-reveal);
+    }
+
+    .btn-curtain:hover {
+      background-color: var(--brand-tint);
+      color: var(--brand-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px -2px rgba(20, 12, 34, 0.28);
+    }
+
+    .curtain-panel--signin .btn-curtain:hover svg {
+      transform: translateX(3px);
+    }
+
+    .curtain-panel--signup .btn-curtain:hover svg {
+      transform: translateX(-3px);
+    }
+
+    .btn-curtain:active {
+      transform: translateY(1px) scale(0.985);
+      box-shadow: 0 1px 0 rgba(8, 32, 82, 0.2);
+    }
+
+    .btn-curtain:focus-visible {
+      outline: 2px solid #FFFFFF;
+      outline-offset: 3px;
+    }
+
+    /* ============================================================
+       TABLET REFINEMENT (768px - 860px)
+       ============================================================ */
+    @media (min-width: 768px) and (max-width: 860px) {
+      .form-pane--signin {
+        padding: 36px 36px 36px 32px;
+      }
+      .form-pane--signup {
+        padding: 36px 32px 36px 36px;
+      }
+      .curtain-panel--signin {
+        padding: 36px 28px 36px 14px;
+      }
+      .curtain-panel--signup {
+        padding: 36px 14px 36px 28px;
+      }
+    }
+
+    @media (max-height: 700px) {
+      body {
+        align-content: start;
+      }
+    }
+
+    /* ============================================================
+       MOBILE STACKED LAYOUT (< 768px) — ZERO ROW COLLAPSE
+       ============================================================ */
+    @media (max-width: 767px) {
+      body {
+        align-content: start;
+      }
+
+      .portal-card {
+        grid-template-columns: 1fr;
+        grid-template-rows: auto 1fr;
+        min-height: 0;
+      }
+
+      /* Disable horizontal desktop skew sheet on stacked mobile */
+      .curtain-bg {
+        display: none;
+      }
+
+      /* Dedicated GPU vertical overlay wipe (no position/height collapse) */
+      .curtain-mobile-wipe {
+        display: block;
+        position: absolute;
+        inset: 0;
+        z-index: 20;
+        pointer-events: none;
+        background-color: var(--brand);
+        transform: translate3d(0, -104%, 0);
+        will-change: transform;
+      }
+
+      /* Mobile curtain panels occupy Grid Row 1 consistently without collapsing */
+      .curtain-panel {
+        position: relative;
+        grid-column: 1;
+        grid-row: 1;
+        width: 100%;
+        gap: 10px;
+        padding: 24px 20px 26px;
+      }
+
+      .curtain-panel--signin,
+      .curtain-panel--signup {
+        left: auto;
+        right: auto;
+        padding: 24px 20px 26px;
+        background: linear-gradient(150deg, #2E7BE8 0%, var(--brand) 46%, #0B2A66 100%);
+      }
+
+      .curtain-copy {
+        max-width: none;
+      }
+
+      .curtain-foot {
+        display: none;
+      }
+
+      .form-pane {
+        grid-column: 1;
+        grid-row: 2;
+        padding: 22px 20px 22px;
+      }
+
+      .form-pane--signin,
+      .form-pane--signup {
+        grid-column: 1;
+        grid-row: 2;
+        padding: 22px 20px 22px;
+      }
+    }
+
+    /* ============================================================
+       REDUCED MOTION FALLBACK (Comprehensive Instant Transition)
+       ============================================================ */
+    @media (prefers-reduced-motion: reduce) {
+      .curtain-bg,
+      .curtain-panel,
+      [data-reveal],
+      .btn-primary,
+      .btn-primary svg,
+      .btn-curtain,
+      .btn-curtain svg,
+      .btn-oauth,
+      input,
+      .toggle-pw,
+      .text-link {
+        transition-duration: 0.01ms !important;
+        transition-delay: 0ms !important;
+      }
+
+      [data-reveal],
+      .form-pane.is-leaving [data-reveal],
+      .form-pane.is-staging [data-reveal],
+      .curtain-panel.is-leaving,
+      .curtain-panel.is-staging,
+      .btn-primary:hover,
+      .btn-primary:active,
+      .btn-primary:hover svg,
+      .btn-curtain:hover,
+      .btn-curtain:active,
+      .btn-curtain:hover svg,
+      .btn-oauth:hover,
+      .btn-oauth:active {
+        transform: none !important;
+      }
+    }
+
+    /* ===== Sky background with glass aeroplanes ===== */
+    .sky{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+    .cloud{position:absolute;width:46vw;height:16vw;border-radius:50%;background:#fff;opacity:.16;filter:blur(40px);animation:drift 40s linear infinite alternate}
+    @keyframes drift{to{transform:translateX(35vw)}}
+    .flight{position:absolute;left:0;width:var(--s);top:var(--y);animation:fly var(--t) linear var(--d) infinite}
+    .flight svg{display:block;width:100%;overflow:visible;filter:drop-shadow(0 14px 18px rgba(3,18,54,.45))}
+    @keyframes fly{from{transform:translate(calc(100vw + 60%),18vh) rotate(8deg)}to{transform:translate(-160%,-18vh) rotate(8deg)}}
+
+    /* ===== Glass card + gold accents ===== */
+    .portal-card{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.65);
+      -webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);
+      box-shadow:0 30px 70px -20px rgba(2,12,40,.6),0 0 0 1px rgba(214,175,92,.55)}
+    .form-pane{background:transparent}
+    .curtain-bg{opacity:.95;border-inline:3px solid #D6AF5C}
+    .curtain-top,.curtain-foot{border-color:rgba(232,200,121,.6)}
+    .btn-primary,.btn-primary:hover{background:linear-gradient(110deg,#B98D36,#F6DF9E 45%,#D6AF5C);color:#08204F}
+
+    /* ===== Runaway button ===== */
+    .dock{position:relative;display:flex;justify-content:center;padding:6px 0 10px}
+    .dock .btn-primary{width:100%;transition:width .25s,translate .22s cubic-bezier(.3,1.5,.5,1),transform .15s}
+    .dock.is-locked .btn-primary{width:44%;filter:saturate(.55)}
+    .dock-hint{margin:0;min-height:18px;text-align:center;font-size:.75rem;font-weight:600;color:var(--ink-secondary)}
+
+    /* ===== Falling password ===== */
+    .string{position:absolute;left:0;bottom:-3px;width:100%;height:4px;overflow:visible;pointer-events:none}
+    .string path{fill:none;stroke:transparent;stroke-width:2;vector-effect:non-scaling-stroke}
+    .is-wrong .string path{stroke:#DC2626}
+    .is-right .string path{stroke:#D6AF5C}
+    .is-wrong input{color:transparent!important}
+    .drop{position:absolute;top:18px;width:7px;height:7px;border-radius:50%;background:#DC2626;pointer-events:none;z-index:3}
+
+    .takeoff{position:fixed;left:0;top:45%;width:260px;z-index:30;pointer-events:none}
+    @media (prefers-reduced-motion:reduce){.flight,.cloud{animation:none}.flight{left:var(--y)}}
+
+    /* ===== Premium theme: deep navy, royal purple, gold ===== */
+    body{background:
+      radial-gradient(ellipse at 80% 10%,#3B1878 0,transparent 55%),
+      radial-gradient(ellipse at 10% 90%,#1B2C8A 0,transparent 55%),
+      radial-gradient(ellipse at 6% 8%,rgba(255,95,184,.55) 0,transparent 48%),
+      radial-gradient(ellipse at 94% 92%,rgba(255,64,160,.5) 0,transparent 50%),
+      #050819;
+      background-attachment:fixed}
+    .portal-card{--ink-primary:#F5F6FF;--ink-secondary:#C3C8E8;--ink-muted:#9AA1CB;--surface-card:rgba(255,255,255,.08);
+      --surface-input:rgba(255,255,255,.06);--surface-subtle:rgba(255,255,255,.11);--border-card:rgba(255,255,255,.16);
+      --border-input:rgba(255,255,255,.18);--border-input-hover:rgba(255,255,255,.34);
+      --status-error-bg:rgba(220,38,38,.16);--status-error-text:#FF9B9B;--brand-tint:rgba(139,92,246,.2);
+      color:var(--ink-primary);border-radius:26px;
+      background:linear-gradient(135deg,rgba(255,255,255,.13),rgba(255,255,255,.03) 45%,rgba(139,92,246,.12));
+      -webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);
+      border:1px solid rgba(255,255,255,.22);
+      box-shadow:0 40px 90px -25px #000,0 0 60px -10px rgba(124,77,255,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+    .portal-card input:focus{background:rgba(255,255,255,.12);border-color:#A78BFA;box-shadow:0 0 0 3px rgba(167,139,250,.25)}
+    input:-webkit-autofill{-webkit-text-fill-color:#fff;transition:background-color 9999s}
+    .portal-card .text-link{color:#E8C879}
+    .portal-card .btn-oauth{color:#fff}
+    .portal-card .btn-curtain{background:rgba(255,255,255,.12);color:#fff;border:1px solid #D6AF5C}
+    .curtain-bg,.curtain-panel--signin,.curtain-panel--signup{--x:0}
+    .curtain-bg{opacity:.96;background:linear-gradient(150deg,#4C2596,#25186B 50%,#0A1247)}
+    .form-title,.form-subtitle{text-align:center}
+    .form-footer,.curtain-top{justify-content:center}
+    .curtain-top{align-self:center}
+    .curtain-panel{align-items:center;text-align:center;justify-content:center}
+    .curtain-main{align-items:center}
+    @media (max-width:767px){.curtain-panel--signin,.curtain-panel--signup{background:linear-gradient(150deg,#4C2596,#0A1247)}}
+
+    /* ===== Background details ===== */
+    .cloud{background:#7C4DFF;opacity:.2}
+    .cloud--pink{background:#FF4FA3;opacity:.26}
+    .cloud--blue{background:#2E7BE8;opacity:.24}
+    .routes path:nth-child(2){stroke:#FF6FB5}
+    .stars{position:absolute;inset:0;background-image:radial-gradient(1px 1px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 130px 90px,#cdd6ff,transparent),radial-gradient(1.5px 1.5px at 80px 160px,#fff,transparent);background-size:190px 210px;opacity:.45}
+    .routes{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#D6AF5C;stroke-width:1;opacity:.35;stroke-dasharray:3 9;animation:dash 4s linear infinite}
+    @keyframes dash{to{stroke-dashoffset:-48}}
+
+    /* ===== Intro and turbine screens ===== */
+    .screen{position:fixed;inset:0;z-index:40;display:grid;place-content:center;justify-items:center;gap:22px;background:radial-gradient(circle at 82% 18%,rgba(255,79,163,.4),transparent 50%),radial-gradient(circle at 14% 88%,rgba(255,95,184,.3),transparent 45%),radial-gradient(circle,#24145C,#040717 70%);color:#fff;text-align:center;transition:opacity .6s;overflow:hidden}
+    .screen.out{opacity:0;pointer-events:none}
+    .screen h2{margin:0;font:700 2.2rem var(--font-display);letter-spacing:.04em}
+    .screen p{margin:0;color:#E8C879}
+    .intro-plane{width:min(640px,88vw);filter:drop-shadow(0 0 8px rgba(79,195,255,.7)) drop-shadow(0 0 28px rgba(255,79,163,.4));animation:pass 2.6s cubic-bezier(.3,.6,.7,.4) both}
+    @keyframes pass{from{transform:translate(90vw,12vh) rotate(5deg)}50%{transform:translate(0,0) rotate(5deg)}to{transform:translate(-95vw,-22vh) rotate(12deg) scale(1.2)}}
+    .turbine{width:min(560px,86vw,62vh);overflow:visible;filter:drop-shadow(0 0 28px rgba(56,189,248,.65)) drop-shadow(0 0 44px rgba(255,79,163,.4))}
+    .turbine + p{margin-top:26px}
+    .hud{transform-origin:100px 100px;animation:hudspin 26s linear infinite}
+    .hud.rev{animation-direction:reverse;animation-duration:40s}
+    @keyframes hudspin{to{transform:rotate(360deg)}}
+    .rotor{transform-origin:100px 100px;animation:spin 3s cubic-bezier(.55,0,.8,.6) both}
+    @keyframes spin{to{transform:rotate(1800deg)}}
+    .screen button{padding:12px 28px;border-radius:10px;border:1px solid #D6AF5C;background:rgba(255,255,255,.1);color:#fff;font:600 1rem var(--font-sans);cursor:pointer}
+
+    .flight svg{filter:drop-shadow(0 0 6px rgba(79,195,255,.7)) drop-shadow(0 0 24px rgba(255,79,163,.35))}
+    .turbine{transition:transform .7s cubic-bezier(.3,.7,.3,1),opacity .7s}
+    .burst .turbine{transform:scale(1.25);opacity:0}
+    .burst p{opacity:0}
+    .spark,.wave{position:fixed;left:var(--x);top:var(--y);pointer-events:none;border-radius:50%}
+    .wave{width:380px;height:380px;margin:-190px;border:2px solid #FF8FCB;box-shadow:0 0 40px #38BDF8,inset 0 0 40px #FF4FA3}
+  </style>
+</head>
+<body>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <!-- holographic blueprint palette -->
+      <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#BFF1FF" stop-opacity=".9"/>
+        <stop offset=".5" stop-color="#2FA8FF" stop-opacity=".4"/>
+        <stop offset="1" stop-color="#8EEBFF" stop-opacity=".8"/>
+      </linearGradient>
+      <linearGradient id="holo" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#3FB4FF" stop-opacity=".6"/>
+        <stop offset=".5" stop-color="#1766D6" stop-opacity=".45"/>
+        <stop offset="1" stop-color="#0A2A6B" stop-opacity=".8"/>
+      </linearGradient>
+      <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0" stop-color="#5CC8FF" stop-opacity=".65"/>
+        <stop offset="1" stop-color="#1456B8" stop-opacity=".5"/>
+      </linearGradient>
+      <linearGradient id="trail">
+        <stop offset="0" stop-color="#7FE3FF" stop-opacity=".85"/>
+        <stop offset="1" stop-color="#FF5FB8" stop-opacity="0"/>
+      </linearGradient>
+      <radialGradient id="bore">
+        <stop offset="0" stop-color="#0A3A8F"/>
+        <stop offset=".6" stop-color="#06255F"/>
+        <stop offset="1" stop-color="#020B26"/>
+      </radialGradient>
+      <radialGradient id="hubg">
+        <stop offset="0" stop-color="#E3F8FF"/>
+        <stop offset=".45" stop-color="#4FC3FF"/>
+        <stop offset="1" stop-color="#0B3C99"/>
+      </radialGradient>
+      <pattern id="mesh" width="6" height="5" patternUnits="userSpaceOnUse">
+        <path d="M0 0H6M0 0V5" stroke="#8EEBFF" stroke-width=".35" opacity=".55" fill="none"/>
+      </pattern>
+
+      <!-- wireframe jet engine nacelle (centre at 0,0, inlet facing left) -->
+      <g id="engine">
+        <path fill="url(#holo)" stroke="#66D4FF" stroke-width=".8" d="M-20 -12.5H14C18 -12.5 20 -6 20 0C20 6 18 12.5 14 12.5H-20A6 12.5 0 0 1 -20 -12.5Z"/>
+        <path fill="url(#mesh)" d="M-20 -12.5H14C18 -12.5 20 -6 20 0C20 6 18 12.5 14 12.5H-20A6 12.5 0 0 1 -20 -12.5Z"/>
+        <g fill="none" stroke="#8EEBFF" stroke-width=".55" opacity=".85">
+          <path d="M-10 -12.3Q-7 0 -10 12.3M-1 -12.4Q2 0 -1 12.4M8 -12.4Q11 0 8 12.4M16 -11Q18.5 0 16 11"/>
+          <path d="M-17 -6.5H19M-18 0H20M-17 6.5H19"/>
+        </g>
+        <ellipse cx="-20" cy="0" rx="6" ry="12.5" fill="#031232" stroke="#9BE8FF" stroke-width=".8"/>
+        <ellipse cx="-20" cy="0" rx="3.2" ry="7" fill="none" stroke="#6FD8FF" stroke-width=".5"/>
+        <circle cx="-20" cy="0" r="1.2" fill="#FF5FB8"/>
+      </g>
+    </defs>
+    <symbol id="plane" viewBox="0 0 240 120" overflow="visible">
+      <!-- engine trail -->
+      <path d="M226 49H430v2H226zM230 59H380v2H230z" fill="url(#trail)"/>
+
+      <g stroke="#66D4FF" stroke-width=".8" stroke-linejoin="round" stroke-linecap="round">
+        <!-- far side parts -->
+        <path fill="url(#holo)" d="M186 48L230 52L228 56L190 55Z"/>
+        <path fill="url(#wing)" opacity=".7" d="M100 60L156 62L214 70L210 72L124 66Z"/>
+        <use href="#engine" transform="translate(86 84) scale(.8)" opacity=".7"/>
+
+        <!-- vertical tail fin -->
+        <path fill="url(#holo)" d="M168 42L202 5H222L214 50L186 46Z"/>
+        <path fill="url(#mesh)" stroke="none" d="M168 42L202 5H222L214 50L186 46Z"/>
+
+        <!-- fuselage -->
+        <path fill="url(#holo)" d="M4 62C6 53 20 46 40 44.5L180 41C196 41 208 46 220 52L222 55L200 62L186 66L52 70C26 70 7 69 4 62Z"/>
+        <path fill="url(#mesh)" stroke="none" d="M4 62C6 53 20 46 40 44.5L180 41C196 41 208 46 220 52L222 55L200 62L186 66L52 70C26 70 7 69 4 62Z"/>
+
+        <!-- near wing -->
+        <path fill="url(#wing)" d="M92 64L172 69L240 76L234 79L114 76L92 71Z"/>
+        <path fill="url(#mesh)" stroke="none" d="M92 64L172 69L240 76L234 79L114 76L92 71Z"/>
+
+        <!-- near engine -->
+        <use href="#engine" transform="translate(132 90)"/>
+
+        <!-- landing gear -->
+        <path d="M160 74V98M40 71V96" stroke-width="1.2"/>
+        <g fill="#06173F"><circle cx="155" cy="101" r="4.4"/><circle cx="165" cy="101" r="4.4"/><circle cx="40" cy="99.5" r="3.8"/></g>
+      </g>
+      <g fill="#7FE3FF"><circle cx="155" cy="101" r="1.5"/><circle cx="165" cy="101" r="1.5"/><circle cx="40" cy="99.5" r="1.3"/></g>
+
+      <!-- cockpit, windows, doors -->
+      <path d="M13 52L30 49L32 54L17 56Z" fill="#9BE8FF" fill-opacity=".75" stroke="#BDF0FF" stroke-width=".5"/>
+      <path d="M50 53H176" stroke="#CFF3FF" stroke-width="2.2" stroke-dasharray="1.2 3.4" stroke-linecap="round" opacity=".9"/>
+      <g fill="none" stroke="#9BE8FF" stroke-width=".6"><rect x="56" y="48" width="6" height="14" rx="1.5"/><rect x="150" y="48" width="6" height="14" rx="1.5"/></g>
+
+      <!-- glowing lights (pink nav lights on the tips) -->
+      <g fill="#FFC46B"><circle cx="24" cy="60" r="1.2"/><circle cx="94" cy="61" r="1.1"/><circle cx="124" cy="62" r="1.1"/><circle cx="198" cy="53" r="1"/></g>
+      <circle cx="239" cy="76" r="1.9" fill="#FF5FB8"/><circle cx="221" cy="6" r="1.6" fill="#FF5FB8"/>
+
+      <!-- blueprint call-outs -->
+      <g fill="none" stroke="#6FD8FF" stroke-width=".5" opacity=".75">
+        <path d="M70 47L58 30H106M110 27H136M110 31H124"/>
+        <path d="M150 99L166 112H206M170 108H198"/>
+      </g>
+      <circle cx="70" cy="47" r="1.5" fill="#7FE3FF"/><circle cx="150" cy="99" r="1.5" fill="#7FE3FF"/>
+    </symbol>
+  </svg>
+  <div class="sky" aria-hidden="true">
+    <div class="stars"></div>
+    <svg class="routes" viewBox="0 0 1200 700" preserveAspectRatio="none"><path d="M-20 560Q500 120 1220 260"/><path d="M-20 140Q650 620 1220 480"/></svg>
+    <i class="cloud cloud--pink" style="left:-10%;top:8%"></i><i class="cloud cloud--blue" style="left:55%;top:18%;animation-duration:48s"></i><i class="cloud" style="left:30%;top:72%;animation-duration:55s"></i>
+    <div class="flight" style="--y:12%;--s:300px;--t:17s;--d:-3s"><svg viewBox="0 0 240 120"><use href="#plane"/></svg></div><div class="flight" style="--y:68%;--s:400px;--t:23s;--d:-14s"><svg viewBox="0 0 240 120"><use href="#plane"/></svg></div><div class="flight" style="--y:42%;--s:190px;--t:29s;--d:-8s"><svg viewBox="0 0 240 120"><use href="#plane"/></svg></div>
+  </div>
+  <main class="stage">
+    <section
+      class="portal-card"
+      id="portalCard"
+      data-mode="signin"
+      data-curtain="signin"
+      aria-label="Sign in and sign up portal"
+    >
+      <!-- SIGN IN FORM (Left Pane) -->
+      <div class="form-pane form-pane--signin" id="signinPane">
+        <h1 class="form-title" style="--i: 0" data-reveal>Sign In</h1>
+        <p class="form-subtitle" style="--i: 1" data-reveal>
+          Enter your account details to continue.
+        </p>
+
+        <form class="auth-form" id="signinForm" novalidate>
+          <div class="field" style="--i: 2" data-reveal>
+            <label for="signin-username">Username or Email</label>
+            <div class="input-wrap">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <input
+                id="signin-username"
+                name="username"
+                type="text"
+                autocomplete="username"
+                placeholder="alex.rivera"
+                required
+                aria-describedby="signin-username-error"
+              />
+            </div>
+            <div class="field-error" id="signin-username-error" role="alert">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              <span></span>
+            </div>
+          </div>
+
+          <div class="field" style="--i: 3" data-reveal>
+            <div class="field-header">
+              <label for="signin-password">Password</label>
+              <button type="button" class="text-link" id="forgotBtn">Forgot password?</button>
+            </div>
+            <div class="input-wrap">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              <input
+                id="signin-password"
+                name="password"
+                type="password"
+                class="has-toggle"
+                autocomplete="current-password"
+                placeholder="Enter your password"
+                required
+                aria-describedby="signin-password-error"
+              />
+              <button
+                type="button"
+                class="toggle-pw"
+                data-toggle-target="signin-password"
+                aria-label="Show password"
+                aria-pressed="false"
+              >
+                <svg class="icon-eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg class="icon-eye-closed is-hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+            <div class="field-error" id="signin-password-error" role="alert">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              <span></span>
+            </div>
+          </div>
+
+          <div style="--i: 4" data-reveal>
+            <div class="dock"><button type="submit" class="btn-primary">
+            <span>Sign In</span>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </button></div>
+            <p class="dock-hint" aria-live="polite"></p>
+          </div>
+
+          <div class="oauth-divider" style="--i: 5" data-reveal>or continue with</div>
+          <div class="oauth-row" style="--i: 5" data-reveal>
+            <button type="button" class="btn-oauth" data-oauth="Google" data-target="signin">
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/>
+                <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.4 7.3 24 12 24z"/>
+                <path fill="#FBBC05" d="M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3V6.6H1.3C.5 8.2 0 10 0 12s.5 3.8 1.3 5.4l4-3.1z"/>
+                <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C18 1.2 15.2 0 12 0 7.3 0 3.3 2.6 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/>
+              </svg>
+              <span>Google</span>
+            </button>
+            <button type="button" class="btn-oauth" data-oauth="GitHub" data-target="signin">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+              </svg>
+              <span>GitHub</span>
+            </button>
+          </div>
+
+          <p class="form-footer" style="--i: 6" data-reveal>
+            <span>Need an account?</span>
+            <button type="button" class="text-link" data-switch="signup">Create one</button>
+          </p>
+
+          <div class="status-banner" id="signinStatus" role="status" aria-live="polite"></div>
+        </form>
+      </div>
+
+      <!-- SIGN UP FORM (Right Pane) -->
+      <div class="form-pane form-pane--signup" id="signupPane" inert>
+        <h1 class="form-title" style="--i: 0" data-reveal>Create Account</h1>
+        <p class="form-subtitle" style="--i: 1" data-reveal>
+          Create your account in a few quick steps.
+        </p>
+
+        <form class="auth-form" id="signupForm" novalidate>
+          <div class="field" style="--i: 2" data-reveal>
+            <label for="signup-name">Full Name</label>
+            <div class="input-wrap">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <input
+                id="signup-name"
+                name="name"
+                type="text"
+                autocomplete="name"
+                placeholder="Alex Rivera"
+                required
+                minlength="2"
+                aria-describedby="signup-name-error"
+              />
+            </div>
+            <div class="field-error" id="signup-name-error" role="alert">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              <span></span>
+            </div>
+          </div>
+
+          <div class="field" style="--i: 3" data-reveal>
+            <label for="signup-email">Work Email</label>
+            <div class="input-wrap">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+                <polyline points="22,6 12,13 2,6"></polyline>
+              </svg>
+              <input
+                id="signup-email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                placeholder="alex@studio.io"
+                required
+                aria-describedby="signup-email-error"
+              />
+            </div>
+            <div class="field-error" id="signup-email-error" role="alert">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              <span></span>
+            </div>
+          </div>
+
+          <div class="field" style="--i: 4" data-reveal>
+            <label for="signup-password">Password</label>
+            <div class="input-wrap">
+              <svg class="input-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+              </svg>
+              <input
+                id="signup-password"
+                name="password"
+                type="password"
+                class="has-toggle"
+                autocomplete="new-password"
+                placeholder="At least 8 characters"
+                required
+                minlength="8"
+                aria-describedby="signup-password-error"
+              />
+              <button
+                type="button"
+                class="toggle-pw"
+                data-toggle-target="signup-password"
+                aria-label="Show password"
+                aria-pressed="false"
+              >
+                <svg class="icon-eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                  <circle cx="12" cy="12" r="3"></circle>
+                </svg>
+                <svg class="icon-eye-closed is-hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                  <line x1="1" y1="1" x2="23" y2="23"></line>
+                </svg>
+              </button>
+            </div>
+            <div class="field-error" id="signup-password-error" role="alert">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              <span></span>
+            </div>
+          </div>
+
+          <div style="--i: 5" data-reveal>
+            <div class="dock"><button type="submit" class="btn-primary">
+            <span>Create Account</span>
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </button></div>
+            <p class="dock-hint" aria-live="polite"></p>
+          </div>
+
+          <div class="oauth-divider" style="--i: 6" data-reveal>or sign up with</div>
+          <div class="oauth-row" style="--i: 6" data-reveal>
+            <button type="button" class="btn-oauth" data-oauth="Google" data-target="signup">
+              <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
+                <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h6.5c-.3 1.5-1.1 2.8-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.7z"/>
+                <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1C3.3 21.4 7.3 24 12 24z"/>
+                <path fill="#FBBC05" d="M5.3 14.3c-.2-.7-.4-1.5-.4-2.3s.2-1.6.4-2.3V6.6H1.3C.5 8.2 0 10 0 12s.5 3.8 1.3 5.4l4-3.1z"/>
+                <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4C18 1.2 15.2 0 12 0 7.3 0 3.3 2.6 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/>
+              </svg>
+              <span>Google</span>
+            </button>
+            <button type="button" class="btn-oauth" data-oauth="GitHub" data-target="signup">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"/>
+              </svg>
+              <span>GitHub</span>
+            </button>
+          </div>
+
+          <p class="form-footer" style="--i: 7" data-reveal>
+            <span>Already registered?</span>
+            <button type="button" class="text-link" data-switch="signin">Sign in instead</button>
+          </p>
+
+          <div class="status-banner" id="signupStatus" role="status" aria-live="polite"></div>
+        </form>
+      </div>
+
+      <!-- GPU DIAGONAL SWEEP LAYER (Desktop) + VERTICAL WIPE LAYER (Mobile) -->
+      <div class="curtain-bg" aria-hidden="true"></div>
+      <div class="curtain-mobile-wipe" id="mobileWipe" aria-hidden="true"></div>
+
+      <!-- CURTAIN COPY PANEL (Shown when data-mode="signin") -->
+      <aside class="curtain-panel curtain-panel--signin" id="curtainSignin" aria-label="Switch to sign up">
+        <div class="curtain-top">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="12 2 22 12 12 22 2 12 12 2"></polygon>
+          </svg>
+          <span>ACCESS · 01</span>
+        </div>
+
+        <div class="curtain-main">
+          <h2 class="curtain-title">New here?</h2>
+          <p class="curtain-copy">
+            Create your account in seconds and keep everything in one place.
+          </p>
+          <button type="button" class="btn-curtain" data-switch="signup">
+            <span>Sign Up</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+              <polyline points="12 5 19 12 12 19"></polyline>
+            </svg>
+          </button>
+        </div>
+      </aside>
+
+      <!-- CURTAIN COPY PANEL (Shown when data-mode="signup") -->
+      <aside class="curtain-panel curtain-panel--signup" id="curtainSignup" aria-label="Switch to sign in" inert>
+        <div class="curtain-top">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polygon points="12 2 22 12 12 22 2 12 12 2"></polygon>
+          </svg>
+          <span>ACCESS · 02</span>
+        </div>
+
+        <div class="curtain-main">
+          <h2 class="curtain-title">Welcome back</h2>
+          <p class="curtain-copy">
+            Sign in with your account details to pick up right where you left off.
+          </p>
+          <button type="button" class="btn-curtain" data-switch="signin">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span>Sign In</span>
+          </button>
+        </div>
+      </aside>
+    </section>
+  </main>
+
+  <script>
+    (() => {
+      const card = document.getElementById('portalCard');
+      const signinPane = document.getElementById('signinPane');
+      const signupPane = document.getElementById('signupPane');
+      const curtainSignin = document.getElementById('curtainSignin');
+      const curtainSignup = document.getElementById('curtainSignup');
+      const mobileWipe = document.getElementById('mobileWipe');
+      const signinForm = document.getElementById('signinForm');
+      const signupForm = document.getElementById('signupForm');
+      const signinStatus = document.getElementById('signinStatus');
+      const signupStatus = document.getElementById('signupStatus');
+      const forgotBtn = document.getElementById('forgotBtn');
+
+      const SWAP_AT_MS = 275;
+      const SETTLE_MS = 620;
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const mobileBp = window.matchMedia('(max-width: 767px)');
+
+      let isSwitching = false;
+      let swapTimer = null;
+      let settleTimer = null;
+      let rafA = null;
+      let rafB = null;
+      let activeMobileAnim = null;
+
+      function setInertForMode(mode) {
+        const isSignin = mode === 'signin';
+        signinPane.inert = !isSignin;
+        curtainSignin.inert = !isSignin;
+        signupPane.inert = isSignin;
+        curtainSignup.inert = isSignin;
+      }
+
+      function clearPendingTransitions() {
+        isSwitching = false;
+        window.clearTimeout(swapTimer);
+        window.clearTimeout(settleTimer);
+        cancelAnimationFrame(rafA);
+        cancelAnimationFrame(rafB);
+        activeMobileAnim?.cancel();
+        activeMobileAnim = null;
+        signinPane.classList.remove('is-leaving', 'is-staging');
+        signupPane.classList.remove('is-leaving', 'is-staging');
+        curtainSignin.classList.remove('is-leaving', 'is-staging');
+        curtainSignup.classList.remove('is-leaving', 'is-staging');
+      }
+
+      function clearBanner(banner) {
+        banner.className = 'status-banner';
+        banner.textContent = '';
+      }
+
+      function showBanner(banner, type, message) {
+        banner.className = `status-banner is-visible status-banner--${type}`;
+        banner.innerHTML = '';
+
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const svg = document.createElementNS(svgNS, 'svg');
+        svg.setAttribute('width', '17');
+        svg.setAttribute('height', '17');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2.2');
+        svg.setAttribute('stroke-linecap', 'round');
+        svg.setAttribute('stroke-linejoin', 'round');
+        svg.setAttribute('aria-hidden', 'true');
+
+        if (type === 'confirmed') {
+          const p1 = document.createElementNS(svgNS, 'path');
+          p1.setAttribute('d', 'M22 11.08V12a10 10 0 1 1-5.93-9.14');
+          const p2 = document.createElementNS(svgNS, 'polyline');
+          p2.setAttribute('points', '22 4 12 14.01 9 11.01');
+          svg.append(p1, p2);
+        } else {
+          const c = document.createElementNS(svgNS, 'circle');
+          c.setAttribute('cx', '12');
+          c.setAttribute('cy', '12');
+          c.setAttribute('r', '10');
+          const l1 = document.createElementNS(svgNS, 'line');
+          l1.setAttribute('x1', '12');
+          l1.setAttribute('y1', '8');
+          l1.setAttribute('x2', '12');
+          l1.setAttribute('y2', '12');
+          const l2 = document.createElementNS(svgNS, 'line');
+          l2.setAttribute('x1', '12');
+          l2.setAttribute('y1', '16');
+          l2.setAttribute('x2', '12.01');
+          l2.setAttribute('y2', '16');
+          svg.append(c, l1, l2);
+        }
+
+        const span = document.createElement('span');
+        span.textContent = message;
+        banner.append(svg, span);
+      }
+
+      function focusIncomingSafely(mode) {
+        const active = document.activeElement;
+        const focusInsidePortal = active && card.contains(active);
+        if (!focusInsidePortal && active && active !== document.body) return;
+        const firstInput =
+          mode === 'signup'
+            ? document.getElementById('signup-name')
+            : document.getElementById('signin-username');
+        firstInput?.focus({ preventScroll: true });
+      }
+
+      function clearFormValidation(form) {
+        form.querySelectorAll('input').forEach((input) => {
+          delete input.dataset.dirty;
+          input.removeAttribute('aria-invalid');
+          const errorEl = document.getElementById(`${input.id}-error`);
+          if (errorEl) {
+            errorEl.querySelector('span').textContent = '';
+            errorEl.classList.remove('is-visible');
+          }
+        });
+      }
+
+      function switchMode(nextMode) {
+        const fromMode = card.dataset.mode;
+        if (isSwitching || nextMode === fromMode) return;
+
+        clearBanner(signinStatus);
+        clearBanner(signupStatus);
+        clearFormValidation(signinForm);
+        clearFormValidation(signupForm);
+        clearPendingTransitions();
+        isSwitching = true;
+
+        if (reducedMotion.matches) {
+          card.dataset.curtain = nextMode;
+          card.dataset.mode = nextMode;
+          setInertForMode(nextMode);
+          isSwitching = false;
+          focusIncomingSafely(nextMode);
+          return;
+        }
+
+        const outPane = fromMode === 'signin' ? signinPane : signupPane;
+        const outCurtain = fromMode === 'signin' ? curtainSignin : curtainSignup;
+        const inPane = nextMode === 'signin' ? signinPane : signupPane;
+        const inCurtain = nextMode === 'signin' ? curtainSignin : curtainSignup;
+
+        // Launch continuous GPU curtain motion (100% compositor transform + opacity)
+        card.dataset.curtain = nextMode;
+        outPane.classList.add('is-leaving');
+        outCurtain.classList.add('is-leaving');
+
+        if (mobileBp.matches && typeof mobileWipe.animate === 'function') {
+          activeMobileAnim = mobileWipe.animate(
+            [
+              { transform: 'translate3d(0, -104%, 0)' },
+              { transform: 'translate3d(0, 0%, 0)', offset: 0.42 },
+              { transform: 'translate3d(0, 0%, 0)', offset: 0.56 },
+              { transform: 'translate3d(0, -104%, 0)' }
+            ],
+            {
+              duration: 560,
+              easing: 'cubic-bezier(0.65, 0, 0.35, 1)',
+              fill: 'none'
+            }
+          );
+        }
+
+        // Swap mode + inert invisibly while moving curtain spans 100% of card
+        swapTimer = window.setTimeout(() => {
+          outPane.classList.remove('is-leaving');
+          outCurtain.classList.remove('is-leaving');
+
+          inPane.classList.add('is-staging');
+          inCurtain.classList.add('is-staging');
+
+          card.dataset.mode = nextMode;
+          setInertForMode(nextMode);
+
+          // Double rAF triggers staggered reveal without synchronous reflow
+          rafA = requestAnimationFrame(() => {
+            rafB = requestAnimationFrame(() => {
+              inPane.classList.remove('is-staging');
+              inCurtain.classList.remove('is-staging');
+            });
+          });
+        }, SWAP_AT_MS);
+
+        settleTimer = window.setTimeout(() => {
+          isSwitching = false;
+          focusIncomingSafely(nextMode);
+        }, SETTLE_MS);
+      }
+
+      document.querySelectorAll('[data-switch]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          switchMode(btn.dataset.switch);
+        });
+      });
+
+      document.querySelectorAll('[data-oauth]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const provider = btn.dataset.oauth;
+          const banner = btn.dataset.target === 'signup' ? signupStatus : signinStatus;
+          showBanner(banner, 'confirmed', `Demo preview: connect your ${provider} OAuth handler here.`);
+        });
+      });
+
+      // Static SVG password visibility toggles
+      document.querySelectorAll('[data-toggle-target]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const input = document.getElementById(btn.dataset.toggleTarget);
+          const showing = input.type === 'text';
+          input.type = showing ? 'password' : 'text';
+          btn.setAttribute('aria-pressed', String(!showing));
+          btn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+          btn.querySelector('.icon-eye-open').classList.toggle('is-hidden', !showing);
+          btn.querySelector('.icon-eye-closed').classList.toggle('is-hidden', showing);
+        });
+      });
+
+      function getValidationMessage(input) {
+        if (input.validity.valueMissing) return 'This field is required.';
+        if (input.validity.typeMismatch && input.type === 'email') return 'Enter a valid email address.';
+        if (input.validity.tooShort) return `Must be at least ${input.minLength} characters.`;
+        return '';
+      }
+
+      function validateField(input) {
+        const errorEl = document.getElementById(`${input.id}-error`);
+        const textEl = errorEl.querySelector('span');
+        const message = getValidationMessage(input);
+        if (message) {
+          input.setAttribute('aria-invalid', 'true');
+          textEl.textContent = message;
+          errorEl.classList.add('is-visible');
+          return false;
+        }
+        input.removeAttribute('aria-invalid');
+        textEl.textContent = '';
+        errorEl.classList.remove('is-visible');
+        return true;
+      }
+
+      document.querySelectorAll('.auth-form input').forEach((input) => {
+        input.addEventListener('blur', (e) => {
+          if (e.relatedTarget?.closest('[data-switch], #forgotBtn')) return;
+          if (input.dataset.dirty !== 'true') return;
+          validateField(input);
+        });
+        input.addEventListener('input', () => {
+          input.dataset.dirty = 'true';
+          if (input.getAttribute('aria-invalid') === 'true') {
+            validateField(input);
+          }
+        });
+      });
+
+      signinForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        clearBanner(signinStatus);
+        const inputs = [...signinForm.querySelectorAll('input')];
+        const results = inputs.map(validateField);
+        if (results.includes(false)) {
+          const firstInvalid = inputs.find((el) => el.getAttribute('aria-invalid') === 'true');
+          firstInvalid?.focus();
+          showBanner(signinStatus, 'error', 'Please fill in the highlighted fields.');
+          return;
+        }
+        const user = document.getElementById('signin-username').value.trim().toLowerCase();
+        const account = accounts.find((x) => x.user === user);
+        if (!account) {
+          reject(signinForm);
+          showBanner(signinStatus, 'error', 'No account found for that username or email.');
+          return;
+        }
+        if (account.pass !== pw.value) {
+          reject(signinForm);
+          showBanner(signinStatus, 'error', 'Wrong password. Please try again.');
+          dropPassword();
+          return;
+        }
+        pw.parentElement.classList.add('is-right');
+        drawString(0);
+        showBanner(signinStatus, 'confirmed', 'Signed in. You are cleared for take-off!');
+        takeOff();
+      });
+
+      signupForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        clearBanner(signupStatus);
+        const inputs = [...signupForm.querySelectorAll('input')];
+        const results = inputs.map(validateField);
+        if (results.includes(false)) {
+          const firstInvalid = inputs.find((el) => el.getAttribute('aria-invalid') === 'true');
+          firstInvalid?.focus();
+          showBanner(signupStatus, 'error', 'Please fill in all required fields accurately.');
+          return;
+        }
+        const name = document.getElementById('signup-name').value.trim();
+        accounts.push({
+          user: document.getElementById('signup-email').value.trim().toLowerCase(),
+          pass: document.getElementById('signup-password').value
+        });
+        showBanner(
+          signupStatus,
+          'confirmed',
+          `Demo preview: registration validated for ${name} (no backend connected).`
+        );
+      });
+
+      forgotBtn.addEventListener('click', () => {
+        showBanner(
+          signinStatus,
+          'confirmed',
+          'Demo preview: connect your password reset flow here.'
+        );
+      });
+
+      /* ===== Demo accounts (replace with your backend check) ===== */
+      const accounts = [{ user: 'demo@sky.com', pass: 'Fly@1234' }];
+      const calm = () => reducedMotion.matches;
+
+      /* ===== 1. Button runs away from the cursor ===== */
+      function isLocked(form) {
+        const fields = [...form.querySelectorAll('input')];
+        const short = fields.some((i) => i.name === 'password' && i.value.length < 8);
+        return form.dataset.rejected === 'true' || short || fields.some((i) => !i.checkValidity() || !i.value.trim());
+      }
+      const docks = [signinForm, signupForm].map((form) => {
+        const dock = form.querySelector('.dock');
+        const btn = dock.querySelector('button');
+        const hint = dock.nextElementSibling;
+        let slot = 0;
+        const refresh = () => {
+          const locked = isLocked(form);
+          dock.classList.toggle('is-locked', locked);
+          hint.textContent = locked ? 'Enter valid details to catch the button' : 'Ready. Click away!';
+          if (!locked) { btn.style.translate = '0 0'; slot = 0; }
+        };
+        const flee = (x) => {
+          if (calm()) return;
+          const box = dock.getBoundingClientRect();
+          const max = (box.width - box.width * 0.44) / 2;
+          const side = x < box.left + box.width / 2 ? 1 : -1;
+          slot = slot === side ? 0 : side;
+          btn.style.translate = `${slot * max}px ${slot ? -4 : 6}px`;
+        };
+        form.addEventListener('pointermove', (e) => {
+          if (!isLocked(form)) return;
+          const r = btn.getBoundingClientRect();
+          const near = e.clientX > r.left - 30 && e.clientX < r.right + 30 && e.clientY > r.top - 30 && e.clientY < r.bottom + 30;
+          if (near) flee(e.clientX);
+        });
+        btn.addEventListener('pointerdown', (e) => {
+          if (isLocked(form)) { e.preventDefault(); flee(e.clientX); }
+        });
+        btn.addEventListener('click', (e) => {
+          if (e.detail && isLocked(form) && !calm()) e.preventDefault(); // Enter key still works
+        });
+        form.addEventListener('input', () => { delete form.dataset.rejected; refresh(); });
+        refresh();
+        return refresh;
+      });
+      function reject(form) {
+        form.dataset.rejected = 'true';
+        docks.forEach((refresh) => refresh());
+      }
+
+      /* ===== 2. Wrong password slides down and falls ===== */
+      const pw = document.getElementById('signin-password');
+      const wrap = pw.parentElement;
+      wrap.insertAdjacentHTML('beforeend', '<svg class="string" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><path d="M2 2Q50 2 98 2"/></svg>');
+      const path = wrap.querySelector('.string path');
+      const drawString = (sag) => path.setAttribute('d', `M2 2Q65 ${2 + sag} 98 2`);
+      let falling = false;
+      function dropPassword() {
+        if (falling) return;
+        falling = true;
+        wrap.classList.add('is-wrong');
+        const count = Math.min(pw.value.length, 18);
+        const width = wrap.clientWidth;
+        const start = performance.now();
+        (function sag(now) {
+          const t = Math.min((now - start) / 500, 1);
+          drawString(calm() ? 0 : 42 * t);
+          if (t < 1 && falling) requestAnimationFrame(sag);
+        })(start);
+        for (let i = 0; i < count; i++) {
+          const dot = document.createElement('span');
+          dot.className = 'drop';
+          dot.style.left = `${42 + i * 10}px`;
+          wrap.append(dot);
+          const slide = width * 0.72 - (42 + i * 10);
+          dot.animate([
+            { transform: 'translate(0,0)', opacity: 1 },
+            { transform: 'translate(0,20px)', opacity: 1, offset: 0.25 },
+            { transform: `translate(${slide}px,42px)`, opacity: 1, offset: 0.65 },
+            { transform: `translate(${slide + 45}px,190px)`, opacity: 0 }
+          ], { duration: calm() ? 1 : 1500, delay: (count - i) * 25, easing: 'ease-in', fill: 'forwards' });
+        }
+        setTimeout(() => {
+          wrap.querySelectorAll('.drop').forEach((d) => d.remove());
+          wrap.classList.remove('is-wrong');
+          pw.value = '';
+          drawString(0);
+          falling = false;
+          docks.forEach((refresh) => refresh());
+        }, calm() ? 600 : 2100);
+      }
+      pw.addEventListener('input', () => wrap.classList.remove('is-right'));
+
+      /* ===== 3. Intro flight and turbine after login ===== */
+      const NEXT_PAGE = ''; // put your dashboard file here, e.g. 'dashboard.html'
+      function screen(html) {
+        const el = document.createElement('div');
+        el.className = 'screen';
+        el.innerHTML = html;
+        document.body.append(el);
+        return el;
+      }
+      const close = (el) => { el.classList.add('out'); setTimeout(() => el.remove(), 600); };
+      if (!calm()) {
+        const intro = screen('<svg class="intro-plane" viewBox="0 0 240 120" overflow="visible"><use href="#plane"/></svg><h2>AeroTwin</h2>');
+        intro.onclick = () => close(intro);
+        setTimeout(() => close(intro), 2600);
+      }
+      const ring = (n, d) => Array.from({ length: n }, (_, i) => `<path transform="rotate(${i * (360 / n)} 100 100)" d="${d}"/>`).join('');
+      const blades = Array.from({ length: 18 }, (_, i) =>
+        `<g transform="rotate(${i * 20} 100 100)"><path d="M96.5 80C91 58 95 32 112 13C111 40 110 62 104 80Z" fill="url(#glass)" stroke="#8EEBFF" stroke-width=".6" stroke-linejoin="round"/><path d="M100.3 80C100 60 104 38 111.5 16" fill="none" stroke="#DFF8FF" stroke-width=".4" opacity=".8"/></g>`).join('');
+      const lights = Array.from({ length: 8 }, (_, i) =>
+        `<circle cx="100" cy="10" r="1.8" fill="#FFC46B" transform="rotate(${i * 45 + 22.5} 100 100)"/>`).join('');
+      const turbineSVG = `<svg class="turbine" viewBox="0 0 200 200">
+        <g class="hud"><circle cx="100" cy="100" r="106" fill="none" stroke="#6FD8FF" stroke-width="4" stroke-dasharray="1 7.35" opacity=".75"/></g>
+        <g class="hud rev"><circle cx="100" cy="100" r="110" fill="none" stroke="#FF5FB8" stroke-width=".7" stroke-dasharray="34 12" opacity=".8"/></g>
+        <circle cx="100" cy="100" r="94" fill="none" stroke="#5FD0FF" stroke-width="3.5"/>
+        <circle cx="100" cy="100" r="86" fill="url(#bore)" stroke="#7FE3FF" stroke-width="1.5"/>
+        <g stroke="#7FE3FF" stroke-width=".5" fill="none" opacity=".7">${ring(36, 'M100 6V14')}<circle cx="100" cy="100" r="90"/></g>
+        <g stroke="#6FD8FF" stroke-width=".35" fill="none" opacity=".45">${ring(24, 'M100 22V86')}<circle cx="100" cy="100" r="30"/><circle cx="100" cy="100" r="48"/><circle cx="100" cy="100" r="66"/></g>
+        ${lights}
+        <g class="rotor">${blades}<circle cx="100" cy="100" r="22" fill="url(#hubg)" stroke="#BDF0FF" stroke-width="1"/><circle cx="100" cy="100" r="15" fill="none" stroke="#DFF8FF" stroke-width=".5"/><circle cx="100" cy="100" r="9" fill="none" stroke="#DFF8FF" stroke-width=".5"/><path d="M100 100q-2-14 12-16" stroke="#fff" stroke-width="3" fill="none"/><circle cx="100" cy="100" r="3" fill="#FF5FB8"/></g></svg>`;
+      /* ===== Sparks scatter out of the turbine ===== */
+      function burst(el) {
+        const box = el.querySelector('.turbine').getBoundingClientRect();
+        el.style.setProperty('--x', `${box.left + box.width / 2}px`);
+        el.style.setProperty('--y', `${box.top + box.height / 2}px`);
+        el.classList.add('burst');
+        const add = (cls) => el.appendChild(Object.assign(document.createElement('i'), { className: cls }));
+        add('wave').animate([{ transform: 'scale(.4)', opacity: 1 }, { transform: 'scale(5)', opacity: 0 }],
+          { duration: 1100, easing: 'ease-out', fill: 'forwards' });
+        const colors = ['#FF5FB8', '#7FE3FF', '#FFFFFF', '#A78BFA', '#6FA8FF', '#F6DF9E'];
+        const reach = Math.max(innerWidth, innerHeight) * 0.6;
+        for (let i = 0; i < 150; i++) {
+          const dot = add('spark');
+          const angle = Math.random() * Math.PI * 2;
+          const far = 130 + Math.random() * reach;
+          const color = colors[i % colors.length];
+          const long = i % 3 === 0;
+          const size = 2 + Math.random() * 4;
+          Object.assign(dot.style, {
+            width: `${long ? size * 6 : size}px`, height: `${long ? 2 : size}px`,
+            background: color, boxShadow: `0 0 10px ${color}`
+          });
+          const at = (d) => `translate(${Math.cos(angle) * d}px, ${Math.sin(angle) * d}px) rotate(${angle}rad)`;
+          dot.animate([
+            { transform: at(30), opacity: 1 },
+            { transform: at(far * 0.75), opacity: 1, offset: 0.55 },
+            { transform: at(far), opacity: 0 }
+          ], { duration: 900 + Math.random() * 800, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' });
+        }
+      }
+      function takeOff() {
+        document.activeElement.blur();
+        const load = screen(`${turbineSVG}<p role="status">Starting engines…</p>`);
+        if (!calm()) setTimeout(() => burst(load), 3000);
+        setTimeout(() => {
+          if (NEXT_PAGE) { window.location.href = NEXT_PAGE; return; }
+          const home = screen('<h2>Welcome to AeroTwin</h2><p>You are signed in.</p><button type="button">Sign out</button>');
+          home.querySelector('button').onclick = () => window.location.reload();
+          home.querySelector('button').focus();
+          close(load);
+        }, calm() ? 500 : 4500);
+      }
+    })();
+  </script>
+</body>
+</html>

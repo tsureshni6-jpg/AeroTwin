@@ -882,7 +882,7 @@
     @keyframes drift{to{transform:translateX(35vw)}}
     .flight{position:absolute;left:0;width:var(--s);top:var(--y);animation:fly var(--t) linear var(--d) infinite}
     .flight svg{display:block;width:100%;overflow:visible;filter:drop-shadow(0 14px 18px rgba(3,18,54,.45))}
-    @keyframes fly{from{transform:translate(calc(100vw + 60%),18vh) rotate(8deg)}to{transform:translate(-160%,-18vh) rotate(8deg)}}
+    @keyframes fly{from{transform:translate(-160%,18vh) rotate(-10deg)}to{transform:translate(calc(100vw + 60%),-18vh) rotate(-10deg)}}
 
     /* ===== Glass card + gold accents ===== */
     .portal-card{background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.65);
@@ -911,13 +911,7 @@
     @media (prefers-reduced-motion:reduce){.flight,.cloud{animation:none}.flight{left:var(--y)}}
 
     /* ===== Premium theme: deep navy, royal purple, gold ===== */
-    body{background:
-      radial-gradient(ellipse at 80% 10%,#3B1878 0,transparent 55%),
-      radial-gradient(ellipse at 10% 90%,#1B2C8A 0,transparent 55%),
-      radial-gradient(ellipse at 6% 8%,rgba(255,95,184,.55) 0,transparent 48%),
-      radial-gradient(ellipse at 94% 92%,rgba(255,64,160,.5) 0,transparent 50%),
-      #050819;
-      background-attachment:fixed}
+    body{background:radial-gradient(ellipse at 80% 10%,#3B1878 0,transparent 55%),radial-gradient(ellipse at 10% 90%,#1B2C8A 0,transparent 55%),#050819 fixed}
     .portal-card{--ink-primary:#F5F6FF;--ink-secondary:#C3C8E8;--ink-muted:#9AA1CB;--surface-card:rgba(255,255,255,.08);
       --surface-input:rgba(255,255,255,.06);--surface-subtle:rgba(255,255,255,.11);--border-card:rgba(255,255,255,.16);
       --border-input:rgba(255,255,255,.18);--border-input-hover:rgba(255,255,255,.34);
@@ -943,139 +937,95 @@
 
     /* ===== Background details ===== */
     .cloud{background:#7C4DFF;opacity:.2}
-    .cloud--pink{background:#FF4FA3;opacity:.26}
-    .cloud--blue{background:#2E7BE8;opacity:.24}
-    .routes path:nth-child(2){stroke:#FF6FB5}
     .stars{position:absolute;inset:0;background-image:radial-gradient(1px 1px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 130px 90px,#cdd6ff,transparent),radial-gradient(1.5px 1.5px at 80px 160px,#fff,transparent);background-size:190px 210px;opacity:.45}
     .routes{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:#D6AF5C;stroke-width:1;opacity:.35;stroke-dasharray:3 9;animation:dash 4s linear infinite}
     @keyframes dash{to{stroke-dashoffset:-48}}
 
     /* ===== Intro and turbine screens ===== */
-    .screen{position:fixed;inset:0;z-index:40;display:grid;place-content:center;justify-items:center;gap:22px;background:radial-gradient(circle at 82% 18%,rgba(255,79,163,.4),transparent 50%),radial-gradient(circle at 14% 88%,rgba(255,95,184,.3),transparent 45%),radial-gradient(circle,#24145C,#040717 70%);color:#fff;text-align:center;transition:opacity .6s;overflow:hidden}
+    .screen{position:fixed;inset:0;z-index:40;display:grid;place-content:center;justify-items:center;gap:22px;background:radial-gradient(circle,#24145C,#040717 70%);color:#fff;text-align:center;transition:opacity .6s;overflow:hidden}
     .screen.out{opacity:0;pointer-events:none}
     .screen h2{margin:0;font:700 2.2rem var(--font-display);letter-spacing:.04em}
     .screen p{margin:0;color:#E8C879}
-    .intro-plane{width:min(640px,88vw);filter:drop-shadow(0 0 8px rgba(79,195,255,.7)) drop-shadow(0 0 28px rgba(255,79,163,.4));animation:pass 2.6s cubic-bezier(.3,.6,.7,.4) both}
-    @keyframes pass{from{transform:translate(90vw,12vh) rotate(5deg)}50%{transform:translate(0,0) rotate(5deg)}to{transform:translate(-95vw,-22vh) rotate(12deg) scale(1.2)}}
-    .turbine{width:min(560px,86vw,62vh);overflow:visible;filter:drop-shadow(0 0 28px rgba(56,189,248,.65)) drop-shadow(0 0 44px rgba(255,79,163,.4))}
-    .turbine + p{margin-top:26px}
-    .hud{transform-origin:100px 100px;animation:hudspin 26s linear infinite}
-    .hud.rev{animation-direction:reverse;animation-duration:40s}
-    @keyframes hudspin{to{transform:rotate(360deg)}}
+    .intro-plane{width:min(380px,70vw);animation:pass 2.6s cubic-bezier(.3,.6,.7,.4) both}
+    @keyframes pass{from{transform:translate(-90vw,12vh) rotate(-6deg)}50%{transform:translate(0,0) rotate(-6deg)}to{transform:translate(95vw,-22vh) rotate(-14deg) scale(1.2)}}
+    .turbine{width:min(280px,70vw);filter:drop-shadow(0 0 35px rgba(139,92,246,.7))}
     .rotor{transform-origin:100px 100px;animation:spin 3s cubic-bezier(.55,0,.8,.6) both}
     @keyframes spin{to{transform:rotate(1800deg)}}
     .screen button{padding:12px 28px;border-radius:10px;border:1px solid #D6AF5C;background:rgba(255,255,255,.1);color:#fff;font:600 1rem var(--font-sans);cursor:pointer}
 
-    .flight svg{filter:drop-shadow(0 0 6px rgba(79,195,255,.7)) drop-shadow(0 0 24px rgba(255,79,163,.35))}
+    .flight svg{filter:drop-shadow(0 18px 16px rgba(0,0,10,.55)) drop-shadow(0 0 10px rgba(167,139,250,.4))}
     .turbine{transition:transform .7s cubic-bezier(.3,.7,.3,1),opacity .7s}
     .burst .turbine{transform:scale(1.25);opacity:0}
     .burst p{opacity:0}
     .spark,.wave{position:fixed;left:var(--x);top:var(--y);pointer-events:none;border-radius:50%}
-    .wave{width:380px;height:380px;margin:-190px;border:2px solid #FF8FCB;box-shadow:0 0 40px #38BDF8,inset 0 0 40px #FF4FA3}
+    .wave{width:240px;height:240px;margin:-120px;border:2px solid #E8C879;box-shadow:0 0 40px #8B5CF6,inset 0 0 40px #8B5CF6}
+
+    .flight svg{filter:drop-shadow(0 0 5px #2AA8FF) drop-shadow(0 0 16px rgba(42,168,255,.55))}
+    .turbine{width:min(330px,80vw);filter:drop-shadow(0 0 6px #2AA8FF) drop-shadow(0 0 30px rgba(42,168,255,.5))}
+    .intro-plane{width:min(560px,90vw);filter:drop-shadow(0 0 8px #2AA8FF)}
+    .screen{background:linear-gradient(rgba(95,212,255,.08) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(95,212,255,.08) 1px,transparent 1px) 0 0/40px 40px,radial-gradient(circle,#0B2558,#030A1C 75%)}
+    .screen p{color:#9BE7FF}
+    .wave-line{width:240px;stroke-dasharray:420;animation:trace 2s linear infinite}
+    @keyframes trace{from{stroke-dashoffset:420}to{stroke-dashoffset:0}}
+    .wave{border-color:#9BE7FF}
+    .burst .wave-line{opacity:0}
+
+    /* ===== Blueprint style with pink glow ===== */
+    body{background:radial-gradient(ellipse at 85% 8%,rgba(255,79,184,.55),transparent 50%),radial-gradient(ellipse at 8% 92%,rgba(255,105,196,.42),transparent 48%),radial-gradient(ellipse at 25% 15%,#2A1878,transparent 55%),#060A1F fixed}
+    .screen{background:radial-gradient(circle at 80% 15%,rgba(255,79,184,.4),transparent 50%),radial-gradient(circle at 15% 90%,rgba(255,105,196,.3),transparent 50%),radial-gradient(circle,#112A63,#040717 70%)}
+    .cloud:nth-of-type(2){background:#FF4FB8;opacity:.3}
+    .sky::before{content:"";position:absolute;inset:0;background:linear-gradient(rgba(111,216,255,.08) 1px,transparent 1px) 0 0/48px 48px,linear-gradient(90deg,rgba(111,216,255,.08) 1px,transparent 1px) 0 0/48px 48px}
+    .flight svg{filter:drop-shadow(0 0 7px rgba(63,169,245,.9))}
+    .turbine{width:min(540px,92vw,68vh);filter:drop-shadow(0 0 22px rgba(63,169,245,.8))}
+    /* Login card stays hidden during the plane intro, then fades in */
+    body.intro-on .portal-card{opacity:0}
+    body:not(.intro-on) .portal-card{animation:cardIn .9s cubic-bezier(.2,.7,.2,1) backwards}
+    @keyframes cardIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
   </style>
 </head>
-<body>
+<body class="intro-on">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
     <defs>
-      <!-- holographic blueprint palette -->
       <linearGradient id="glass" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#BFF1FF" stop-opacity=".9"/>
-        <stop offset=".5" stop-color="#2FA8FF" stop-opacity=".4"/>
-        <stop offset="1" stop-color="#8EEBFF" stop-opacity=".8"/>
+        <stop offset="0" stop-color="#fff" stop-opacity=".95"/>
+        <stop offset=".5" stop-color="#9CC8FF" stop-opacity=".45"/>
+        <stop offset="1" stop-color="#fff" stop-opacity=".8"/>
       </linearGradient>
-      <linearGradient id="holo" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stop-color="#3FB4FF" stop-opacity=".6"/>
-        <stop offset=".5" stop-color="#1766D6" stop-opacity=".45"/>
-        <stop offset="1" stop-color="#0A2A6B" stop-opacity=".8"/>
-      </linearGradient>
-      <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#5CC8FF" stop-opacity=".65"/>
-        <stop offset="1" stop-color="#1456B8" stop-opacity=".5"/>
-      </linearGradient>
-      <linearGradient id="trail">
-        <stop offset="0" stop-color="#7FE3FF" stop-opacity=".85"/>
-        <stop offset="1" stop-color="#FF5FB8" stop-opacity="0"/>
-      </linearGradient>
-      <radialGradient id="bore">
-        <stop offset="0" stop-color="#0A3A8F"/>
-        <stop offset=".6" stop-color="#06255F"/>
-        <stop offset="1" stop-color="#020B26"/>
-      </radialGradient>
-      <radialGradient id="hubg">
-        <stop offset="0" stop-color="#E3F8FF"/>
-        <stop offset=".45" stop-color="#4FC3FF"/>
-        <stop offset="1" stop-color="#0B3C99"/>
-      </radialGradient>
-      <pattern id="mesh" width="6" height="5" patternUnits="userSpaceOnUse">
-        <path d="M0 0H6M0 0V5" stroke="#8EEBFF" stroke-width=".35" opacity=".55" fill="none"/>
-      </pattern>
-
-      <!-- wireframe jet engine nacelle (centre at 0,0, inlet facing left) -->
-      <g id="engine">
-        <path fill="url(#holo)" stroke="#66D4FF" stroke-width=".8" d="M-20 -12.5H14C18 -12.5 20 -6 20 0C20 6 18 12.5 14 12.5H-20A6 12.5 0 0 1 -20 -12.5Z"/>
-        <path fill="url(#mesh)" d="M-20 -12.5H14C18 -12.5 20 -6 20 0C20 6 18 12.5 14 12.5H-20A6 12.5 0 0 1 -20 -12.5Z"/>
-        <g fill="none" stroke="#8EEBFF" stroke-width=".55" opacity=".85">
-          <path d="M-10 -12.3Q-7 0 -10 12.3M-1 -12.4Q2 0 -1 12.4M8 -12.4Q11 0 8 12.4M16 -11Q18.5 0 16 11"/>
-          <path d="M-17 -6.5H19M-18 0H20M-17 6.5H19"/>
-        </g>
-        <ellipse cx="-20" cy="0" rx="6" ry="12.5" fill="#031232" stroke="#9BE8FF" stroke-width=".8"/>
-        <ellipse cx="-20" cy="0" rx="3.2" ry="7" fill="none" stroke="#6FD8FF" stroke-width=".5"/>
-        <circle cx="-20" cy="0" r="1.2" fill="#FF5FB8"/>
-      </g>
+      <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FA3D9"/><stop offset=".4" stop-color="#FFFFFF"/><stop offset="1" stop-color="#6F7FC0"/></linearGradient>
+      <linearGradient id="wing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F4F7FF"/><stop offset=".55" stop-color="#A9B9EA" stop-opacity=".92"/><stop offset="1" stop-color="#7B68C8" stop-opacity=".9"/></linearGradient>
+      <pattern id="mesh" width="6" height="5" patternUnits="userSpaceOnUse"><path d="M6 0H0V5" fill="none" stroke="#5FD4FF" stroke-width=".45" opacity=".75"/></pattern>
+      <pattern id="mesh" width="7" height="6" patternUnits="userSpaceOnUse"><rect width="7" height="6" fill="#0A2A5E" fill-opacity=".72"/><path d="M0 0H7M0 0V6" stroke="#3FA9F5" stroke-width=".7" fill="none"/></pattern>
+      <linearGradient id="trail"><stop offset="0" stop-color="#5FD4FF" stop-opacity="0"/><stop offset="1" stop-color="#9BE7FF"/></linearGradient>
     </defs>
-    <symbol id="plane" viewBox="0 0 240 120" overflow="visible">
-      <!-- engine trail -->
-      <path d="M226 49H430v2H226zM230 59H380v2H230z" fill="url(#trail)"/>
-
-      <g stroke="#66D4FF" stroke-width=".8" stroke-linejoin="round" stroke-linecap="round">
-        <!-- far side parts -->
-        <path fill="url(#holo)" d="M186 48L230 52L228 56L190 55Z"/>
-        <path fill="url(#wing)" opacity=".7" d="M100 60L156 62L214 70L210 72L124 66Z"/>
-        <use href="#engine" transform="translate(86 84) scale(.8)" opacity=".7"/>
-
-        <!-- vertical tail fin -->
-        <path fill="url(#holo)" d="M168 42L202 5H222L214 50L186 46Z"/>
-        <path fill="url(#mesh)" stroke="none" d="M168 42L202 5H222L214 50L186 46Z"/>
-
-        <!-- fuselage -->
-        <path fill="url(#holo)" d="M4 62C6 53 20 46 40 44.5L180 41C196 41 208 46 220 52L222 55L200 62L186 66L52 70C26 70 7 69 4 62Z"/>
-        <path fill="url(#mesh)" stroke="none" d="M4 62C6 53 20 46 40 44.5L180 41C196 41 208 46 220 52L222 55L200 62L186 66L52 70C26 70 7 69 4 62Z"/>
-
-        <!-- near wing -->
-        <path fill="url(#wing)" d="M92 64L172 69L240 76L234 79L114 76L92 71Z"/>
-        <path fill="url(#mesh)" stroke="none" d="M92 64L172 69L240 76L234 79L114 76L92 71Z"/>
-
-        <!-- near engine -->
-        <use href="#engine" transform="translate(132 90)"/>
-
-        <!-- landing gear -->
-        <path d="M160 74V98M40 71V96" stroke-width="1.2"/>
-        <g fill="#06173F"><circle cx="155" cy="101" r="4.4"/><circle cx="165" cy="101" r="4.4"/><circle cx="40" cy="99.5" r="3.8"/></g>
+    <symbol id="plane" viewBox="0 0 220 160" overflow="visible">
+      <path d="M-160 116H98v1.5H-160z" fill="url(#trail)"/>
+      <g fill="url(#mesh)" stroke="#6FD8FF" stroke-width=".9" stroke-linejoin="round">
+        <path d="M62 71L24 17Q22 14 17 14H9Q7 15 8 18L23 77Z"/>
+        <path d="M172 100q6 0 6 6t-6 7h-20l-8-4v-6l8-3Z"/>
+        <path d="M214 88C212 80 200 71 180 70H72C48 71 26 74 6 77C24 85 48 99 82 100H184C202 99 213 95 214 88Z"/>
+        <path d="M52 81L4 91Q1 94 6 94L34 93L66 87Z"/>
+        <path d="M150 91L62 115L38 117Q36 120 42 121L96 113L160 97Z"/>
+        <path d="M112 105H142Q149 106 149 117T142 129H112L99 123V111Z"/>
+        <ellipse cx="143" cy="117" rx="5" ry="11"/>
       </g>
-      <g fill="#7FE3FF"><circle cx="155" cy="101" r="1.5"/><circle cx="165" cy="101" r="1.5"/><circle cx="40" cy="99.5" r="1.3"/></g>
-
-      <!-- cockpit, windows, doors -->
-      <path d="M13 52L30 49L32 54L17 56Z" fill="#9BE8FF" fill-opacity=".75" stroke="#BDF0FF" stroke-width=".5"/>
-      <path d="M50 53H176" stroke="#CFF3FF" stroke-width="2.2" stroke-dasharray="1.2 3.4" stroke-linecap="round" opacity=".9"/>
-      <g fill="none" stroke="#9BE8FF" stroke-width=".6"><rect x="56" y="48" width="6" height="14" rx="1.5"/><rect x="150" y="48" width="6" height="14" rx="1.5"/></g>
-
-      <!-- glowing lights (pink nav lights on the tips) -->
-      <g fill="#FFC46B"><circle cx="24" cy="60" r="1.2"/><circle cx="94" cy="61" r="1.1"/><circle cx="124" cy="62" r="1.1"/><circle cx="198" cy="53" r="1"/></g>
-      <circle cx="239" cy="76" r="1.9" fill="#FF5FB8"/><circle cx="221" cy="6" r="1.6" fill="#FF5FB8"/>
-
-      <!-- blueprint call-outs -->
-      <g fill="none" stroke="#6FD8FF" stroke-width=".5" opacity=".75">
-        <path d="M70 47L58 30H106M110 27H136M110 31H124"/>
-        <path d="M150 99L166 112H206M170 108H198"/>
+      <g fill="none" stroke="#6FD8FF" stroke-width=".6" opacity=".75">
+        <path d="M188 71q8 14 0 29M164 70q7 15 0 30M128 70q7 15 0 21M92 70q7 15 0 30M62 72q6 10 0 23M38 74q4 6 0 13M112 105q5 12 0 24M128 105q6 12 0 24M46 70L18 17M54 70L26 26"/>
+        <ellipse cx="143" cy="117" rx="2.5" ry="6"/>
+        <path d="M92 114v12M102 118v8"/><circle cx="90" cy="129" r="4.5"/><circle cx="102" cy="129" r="4.5"/>
+        <rect x="168" y="76" width="5" height="11" rx="2"/><rect x="76" y="76" width="5" height="11" rx="2"/>
+        <circle cx="30" cy="44" r="6"/><circle cx="30" cy="44" r="3"/>
       </g>
-      <circle cx="70" cy="47" r="1.5" fill="#7FE3FF"/><circle cx="150" cy="99" r="1.5" fill="#7FE3FF"/>
+      <path d="M194 74Q205 76 209 82L197 82Z" fill="#BFF0FF"/>
+      <path d="M86 81H164M178 81H188" stroke="#BFF0FF" stroke-width="3" stroke-dasharray="2 3.4"/>
+      <g fill="#E6FBFF"><circle cx="182" cy="90" r="1.3"/><circle cx="158" cy="94" r="1"/><circle cx="72" cy="92" r="1.3"/><circle cx="118" cy="112" r="1"/><circle cx="6" cy="77" r="1.5"/><circle cx="9" cy="14" r="1.5"/></g>
     </symbol>
   </svg>
+  <div class="screen" id="intro"><svg class="intro-plane" viewBox="0 0 220 160" overflow="visible"><use href="#plane"/></svg><h2>AeroTwin</h2></div>
   <div class="sky" aria-hidden="true">
     <div class="stars"></div>
     <svg class="routes" viewBox="0 0 1200 700" preserveAspectRatio="none"><path d="M-20 560Q500 120 1220 260"/><path d="M-20 140Q650 620 1220 480"/></svg>
-    <i class="cloud cloud--pink" style="left:-10%;top:8%"></i><i class="cloud cloud--blue" style="left:55%;top:18%;animation-duration:48s"></i><i class="cloud" style="left:30%;top:72%;animation-duration:55s"></i>
-    <div class="flight" style="--y:12%;--s:300px;--t:17s;--d:-3s"><svg viewBox="0 0 240 120"><use href="#plane"/></svg></div><div class="flight" style="--y:68%;--s:400px;--t:23s;--d:-14s"><svg viewBox="0 0 240 120"><use href="#plane"/></svg></div><div class="flight" style="--y:42%;--s:190px;--t:29s;--d:-8s"><svg viewBox="0 0 240 120"><use href="#plane"/></svg></div>
+    <i class="cloud" style="left:-10%;top:8%"></i><i class="cloud" style="left:30%;top:72%;animation-duration:55s"></i>
+    <div class="flight" style="--y:12%;--s:340px;--t:17s;--d:-3s"><svg viewBox="0 0 220 160"><use href="#plane"/></svg></div><div class="flight" style="--y:68%;--s:440px;--t:23s;--d:-14s"><svg viewBox="0 0 220 160"><use href="#plane"/></svg></div><div class="flight" style="--y:42%;--s:190px;--t:29s;--d:-8s"><svg viewBox="0 0 220 160"><use href="#plane"/></svg></div>
   </div>
   <main class="stage">
     <section
@@ -1407,6 +1357,8 @@
     </section>
   </main>
 
+  <!-- Qt bridge: only exists inside the PySide6 window, ignored in a normal browser -->
+  <script src="qrc:///qtwebchannel/qwebchannel.js"></script>
   <script>
     (() => {
       const card = document.getElementById('portalCard');
@@ -1664,7 +1616,7 @@
         });
       });
 
-      signinForm.addEventListener('submit', (e) => {
+      signinForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         clearBanner(signinStatus);
         const inputs = [...signinForm.querySelectorAll('input')];
@@ -1676,13 +1628,13 @@
           return;
         }
         const user = document.getElementById('signin-username').value.trim().toLowerCase();
-        const account = accounts.find((x) => x.user === user);
-        if (!account) {
+        const result = await checkLogin(user, pw.value);
+        if (result === 'no_user') {
           reject(signinForm);
           showBanner(signinStatus, 'error', 'No account found for that username or email.');
           return;
         }
-        if (account.pass !== pw.value) {
+        if (result !== 'ok') {
           reject(signinForm);
           showBanner(signinStatus, 'error', 'Wrong password. Please try again.');
           dropPassword();
@@ -1710,6 +1662,10 @@
           user: document.getElementById('signup-email').value.trim().toLowerCase(),
           pass: document.getElementById('signup-password').value
         });
+        if (window.bridge) {
+          window.bridge.registerUser(
+            document.getElementById('signup-email').value, document.getElementById('signup-password').value);
+        }
         showBanner(
           signupStatus,
           'confirmed',
@@ -1728,6 +1684,18 @@
       /* ===== Demo accounts (replace with your backend check) ===== */
       const accounts = [{ user: 'demo@sky.com', pass: 'Fly@1234' }];
       const calm = () => reducedMotion.matches;
+
+      /* ===== Connection to Python (PySide6). In a normal browser it uses the demo account above. ===== */
+      if (typeof QWebChannel !== 'undefined' && window.qt && qt.webChannelTransport) {
+        new QWebChannel(qt.webChannelTransport, (channel) => { window.bridge = channel.objects.bridge; });
+      }
+      function checkLogin(user, pass) {
+        return new Promise((resolve) => {
+          if (window.bridge) { window.bridge.checkLogin(user, pass, resolve); return; }
+          const a = accounts.find((x) => x.user === user);
+          resolve(!a ? 'no_user' : a.pass === pass ? 'ok' : 'bad_pass');
+        });
+      }
 
       /* ===== 1. Button runs away from the cursor ===== */
       function isLocked(form) {
@@ -1828,25 +1796,23 @@
         return el;
       }
       const close = (el) => { el.classList.add('out'); setTimeout(() => el.remove(), 600); };
-      if (!calm()) {
-        const intro = screen('<svg class="intro-plane" viewBox="0 0 240 120" overflow="visible"><use href="#plane"/></svg><h2>AeroTwin</h2>');
-        intro.onclick = () => close(intro);
-        setTimeout(() => close(intro), 2600);
-      }
-      const ring = (n, d) => Array.from({ length: n }, (_, i) => `<path transform="rotate(${i * (360 / n)} 100 100)" d="${d}"/>`).join('');
-      const blades = Array.from({ length: 18 }, (_, i) =>
-        `<g transform="rotate(${i * 20} 100 100)"><path d="M96.5 80C91 58 95 32 112 13C111 40 110 62 104 80Z" fill="url(#glass)" stroke="#8EEBFF" stroke-width=".6" stroke-linejoin="round"/><path d="M100.3 80C100 60 104 38 111.5 16" fill="none" stroke="#DFF8FF" stroke-width=".4" opacity=".8"/></g>`).join('');
-      const lights = Array.from({ length: 8 }, (_, i) =>
-        `<circle cx="100" cy="10" r="1.8" fill="#FFC46B" transform="rotate(${i * 45 + 22.5} 100 100)"/>`).join('');
-      const turbineSVG = `<svg class="turbine" viewBox="0 0 200 200">
-        <g class="hud"><circle cx="100" cy="100" r="106" fill="none" stroke="#6FD8FF" stroke-width="4" stroke-dasharray="1 7.35" opacity=".75"/></g>
-        <g class="hud rev"><circle cx="100" cy="100" r="110" fill="none" stroke="#FF5FB8" stroke-width=".7" stroke-dasharray="34 12" opacity=".8"/></g>
-        <circle cx="100" cy="100" r="94" fill="none" stroke="#5FD0FF" stroke-width="3.5"/>
-        <circle cx="100" cy="100" r="86" fill="url(#bore)" stroke="#7FE3FF" stroke-width="1.5"/>
-        <g stroke="#7FE3FF" stroke-width=".5" fill="none" opacity=".7">${ring(36, 'M100 6V14')}<circle cx="100" cy="100" r="90"/></g>
-        <g stroke="#6FD8FF" stroke-width=".35" fill="none" opacity=".45">${ring(24, 'M100 22V86')}<circle cx="100" cy="100" r="30"/><circle cx="100" cy="100" r="48"/><circle cx="100" cy="100" r="66"/></g>
-        ${lights}
-        <g class="rotor">${blades}<circle cx="100" cy="100" r="22" fill="url(#hubg)" stroke="#BDF0FF" stroke-width="1"/><circle cx="100" cy="100" r="15" fill="none" stroke="#DFF8FF" stroke-width=".5"/><circle cx="100" cy="100" r="9" fill="none" stroke="#DFF8FF" stroke-width=".5"/><path d="M100 100q-2-14 12-16" stroke="#fff" stroke-width="3" fill="none"/><circle cx="100" cy="100" r="3" fill="#FF5FB8"/></g></svg>`;
+      const intro = document.getElementById('intro');
+      const endIntro = () => { document.body.classList.remove('intro-on'); close(intro); };
+      if (calm()) { endIntro(); } else { intro.onclick = endIntro; setTimeout(endIntro, 2600); }
+      const ring = (r, extra = '') => `<circle cx="100" cy="100" r="${r}" fill="none" stroke="#6FD8FF" ${extra}/>`;
+      const around = (count, shape) => Array.from({ length: count }, (_, i) =>
+        `<g transform="rotate(${(i * 360) / count} 100 100)">${shape}</g>`).join('');
+      const blades = around(24, '<path d="M97 76C88 56 92 34 112 22C110 42 111 60 104 77Z" fill="#0E3A78" fill-opacity=".85" stroke="#8FE3FF" stroke-width=".8"/><path d="M99 74C94 56 97 40 107 29" fill="none" stroke="#3FA9F5" stroke-width=".5"/>');
+      const engine = `<svg class="turbine" viewBox="-20 -20 240 240">
+        ${ring(114, 'stroke-width=".6" stroke-dasharray="1 5"')}${ring(106, 'stroke-width="2" stroke-dasharray="60 14 6 14"')}
+        <circle cx="100" cy="100" r="96" fill="#06183A"/>
+        ${ring(96, 'stroke-width="2.5"')}${ring(90, 'stroke-width=".6"')}${ring(84, 'stroke-width="1.2"')}
+        ${around(48, '<path d="M100 4V16" stroke="#3FA9F5" stroke-width=".6"/>')}
+        <g class="rotor">${blades}${ring(50, 'stroke-width=".5" opacity=".6"')}${ring(66, 'stroke-width=".5" opacity=".6"')}
+          <circle cx="100" cy="100" r="25" fill="#0A2A5E" stroke="#BFF0FF" stroke-width="1.5"/>${ring(17, 'stroke-width=".7"')}${ring(9, 'stroke-width=".7"')}
+          <path d="M100 100q-3-16 14-19" stroke="#fff" stroke-width="3" fill="none"/><circle cx="100" cy="100" r="3" fill="#E6FBFF"/></g>
+        ${around(4, '<path d="M100-18V-6" stroke="#FF6FCF" stroke-width="2"/>')}
+      </svg>`;
       /* ===== Sparks scatter out of the turbine ===== */
       function burst(el) {
         const box = el.querySelector('.turbine').getBoundingClientRect();
@@ -1856,7 +1822,7 @@
         const add = (cls) => el.appendChild(Object.assign(document.createElement('i'), { className: cls }));
         add('wave').animate([{ transform: 'scale(.4)', opacity: 1 }, { transform: 'scale(5)', opacity: 0 }],
           { duration: 1100, easing: 'ease-out', fill: 'forwards' });
-        const colors = ['#FF5FB8', '#7FE3FF', '#FFFFFF', '#A78BFA', '#6FA8FF', '#F6DF9E'];
+        const colors = ['#BFF0FF', '#6FD8FF', '#FFFFFF', '#FF6FCF', '#F6DF9E'];
         const reach = Math.max(innerWidth, innerHeight) * 0.6;
         for (let i = 0; i < 150; i++) {
           const dot = add('spark');
@@ -1879,9 +1845,10 @@
       }
       function takeOff() {
         document.activeElement.blur();
-        const load = screen(`${turbineSVG}<p role="status">Starting engines…</p>`);
+        const load = screen(`${engine}<p role="status">Starting engines…</p>`);
         if (!calm()) setTimeout(() => burst(load), 3000);
         setTimeout(() => {
+          if (window.bridge) { window.bridge.openDashboard(); return; } // inside the PySide6 app
           if (NEXT_PAGE) { window.location.href = NEXT_PAGE; return; }
           const home = screen('<h2>Welcome to AeroTwin</h2><p>You are signed in.</p><button type="button">Sign out</button>');
           home.querySelector('button').onclick = () => window.location.reload();

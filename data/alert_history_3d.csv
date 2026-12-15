@@ -1,0 +1,3 @@
+recorded_at,simulation_time,temperature,x,y,z,status
+2026-12-15 20:08:11,0,100.0,0.25,0.25,0.1,CRITICAL
+2026-12-15 20:10:28,0,100.0,0.25,0.25,0.1,CRITICAL

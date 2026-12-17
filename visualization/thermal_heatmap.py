@@ -2,6 +2,7 @@ from pathlib import Path
 import numpy as np
 import pyvista as pv
 from temperature_mapper import map_temperature
+from prediction_adapter import predict_temperature
 
 
 def main():
@@ -15,7 +16,7 @@ def main():
 
     def calculate_temperature(time):
         heating = 1 - np.exp(-time / 30)
-        return 300 + 600 * height * heating
+        return predict_temperature(blade.points, time)
 
     temperatures = calculate_temperature(30)
     blade = map_temperature(blade, temperatures)
@@ -83,3 +84,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+

@@ -1,4 +1,5 @@
-"""auth.py - checks usernames and passwords. Passwords are stored hashed."""
+"""auth.py - usernames, hashed passwords and the Windows Hello link."""
+import getpass
 import hashlib
 import hmac
 import json
@@ -6,6 +7,7 @@ import os
 from pathlib import Path
 
 USERS_FILE = Path(__file__).with_name("users.json")
+LINKS_FILE = Path(__file__).with_name("hello_links.json")
 
 def _hash(password, salt):
     return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 200_000).hex()
@@ -42,3 +44,20 @@ def register(username, password):
     _add(users, username, password)
     _save(users)
     return "ok"
+
+# ---------- Windows Hello link: Windows account -> AeroTwin account ----------
+def _links():
+    if LINKS_FILE.exists():
+        return json.loads(LINKS_FILE.read_text(encoding="utf-8"))
+    return {}
+
+def link_hello(username):
+    """Call only after a correct password login."""
+    links = _links()
+    links[getpass.getuser().lower()] = username.strip().lower()
+    LINKS_FILE.write_text(json.dumps(links, indent=2), encoding="utf-8")
+
+def hello_user():
+    """The AeroTwin user linked to the current Windows account, or None."""
+    user = _links().get(getpass.getuser().lower())
+    return user if user in _load() else None

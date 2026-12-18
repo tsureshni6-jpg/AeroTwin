@@ -981,6 +981,12 @@
     body.intro-on .portal-card{opacity:0}
     body:not(.intro-on) .portal-card{animation:cardIn .9s cubic-bezier(.2,.7,.2,1) backwards}
     @keyframes cardIn{from{opacity:0;transform:translateY(18px) scale(.985)}}
+    /* Windows Hello */
+    .hello-wrap{display:grid;gap:10px;margin:2px 0 12px}
+    .hello-wrap[hidden]{display:none}
+    .hello-opt{display:flex;gap:8px;align-items:center;font-size:.8rem;color:var(--ink-secondary);cursor:pointer}
+    .hello-opt input{width:15px;height:15px;accent-color:#7C4DFF}
+    #helloBtn{width:100%;justify-content:center;border-color:rgba(232,200,121,.7)}
   </style>
 </head>
 <body class="intro-on">
@@ -1126,6 +1132,14 @@
             </svg>
           </button></div>
             <p class="dock-hint" aria-live="polite"></p>
+          </div>
+
+          <div class="hello-wrap" id="helloWrap" hidden>
+            <button type="button" class="btn-oauth" id="helloBtn">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 11v3m-4-1c0-2.2 1.8-4 4-4s4 1.8 4 4v3M5 12a7 7 0 0 1 14 0v2M3 12a9 9 0 0 1 18 0v1"/></svg>
+              <span>Sign in with Windows Hello</span>
+            </button>
+            <label class="hello-opt"><input type="checkbox" id="helloEnable"> Enable Windows Hello on this device</label>
           </div>
 
           <div class="oauth-divider" style="--i: 5" data-reveal>or continue with</div>
@@ -1588,6 +1602,7 @@
 
       function validateField(input) {
         const errorEl = document.getElementById(`${input.id}-error`);
+        if (!errorEl) return true;  // fields without an error line (for example the Windows Hello checkbox)
         const textEl = errorEl.querySelector('span');
         const message = getValidationMessage(input);
         if (message) {
@@ -1619,7 +1634,7 @@
       signinForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         clearBanner(signinStatus);
-        const inputs = [...signinForm.querySelectorAll('input')];
+        const inputs = [...signinForm.querySelectorAll('input:not([type=checkbox])')];
         const results = inputs.map(validateField);
         if (results.includes(false)) {
           const firstInvalid = inputs.find((el) => el.getAttribute('aria-invalid') === 'true');
@@ -1642,6 +1657,7 @@
         }
         pw.parentElement.classList.add('is-right');
         drawString(0);
+        if (window.bridge && document.getElementById('helloEnable').checked) window.bridge.enableHello();
         showBanner(signinStatus, 'confirmed', 'Signed in. You are cleared for take-off!');
         takeOff();
       });
@@ -1687,7 +1703,25 @@
 
       /* ===== Connection to Python (PySide6). In a normal browser it uses the demo account above. ===== */
       if (typeof QWebChannel !== 'undefined' && window.qt && qt.webChannelTransport) {
-        new QWebChannel(qt.webChannelTransport, (channel) => { window.bridge = channel.objects.bridge; });
+        new QWebChannel(qt.webChannelTransport, (channel) => {
+          window.bridge = channel.objects.bridge;
+          setupHello();
+        });
+      }
+      /* ===== Windows Hello (shown only when Windows Hello is set up on this PC) ===== */
+      function setupHello() {
+        window.bridge.helloAvailable((state) => {
+          if (state === 'available') document.getElementById('helloWrap').hidden = false;
+        });
+        window.bridge.helloResult.connect((r) => {
+          if (r === 'ok') { showBanner(signinStatus, 'confirmed', 'Windows Hello verified.'); takeOff(); return; }
+          const text = {
+            not_linked: 'Sign in with your password once and tick "Enable Windows Hello" first.',
+            cancelled: 'Windows Hello was cancelled. Use your password instead.'
+          }[r] || 'Windows Hello failed. Please use your password.';
+          showBanner(signinStatus, 'error', text);
+        });
+        document.getElementById('helloBtn').addEventListener('click', () => window.bridge.windowsHello());
       }
       function checkLogin(user, pass) {
         return new Promise((resolve) => {

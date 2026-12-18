@@ -1,6 +1,11 @@
 import pandas as pd
 from pathlib import Path
 
+from backend.physics.input_validation import (
+    check_temperatures,
+    check_positive_rate
+)
+
 from backend.physics.alert_history_3d import save_alert
 
 
@@ -34,7 +39,6 @@ class EarlyWarning3D:
     # 2. Thermal risk calculation
     def calculate_risk(self, temperature, rate_of_increase):
 
-        # Temperature risk
         temperature_risk = min(
             max(
                 (temperature / self.critical_threshold) * 100,
@@ -43,7 +47,6 @@ class EarlyWarning3D:
             100
         )
 
-        # Temperature rise-rate risk
         if pd.isna(rate_of_increase) or rate_of_increase <= 0:
             rise_risk = 0
 
@@ -53,7 +56,6 @@ class EarlyWarning3D:
                 100
             )
 
-        # Critical threshold proximity risk
         proximity_risk = min(
             max(
                 (
@@ -68,14 +70,12 @@ class EarlyWarning3D:
             100
         )
 
-        # Weighted risk score
         risk_score = (
             temperature_risk * 0.60
             + rise_risk * 0.25
             + proximity_risk * 0.15
         )
 
-        # Critical temperature override
         if temperature >= self.critical_threshold:
 
             risk_score = 100.0
@@ -103,27 +103,21 @@ class EarlyWarning3D:
     def generate_reason(self, temperature, rate, risk_level):
 
         if temperature >= self.critical_threshold:
-
             return "Temperature exceeded critical threshold."
 
         elif temperature >= self.warning_threshold:
-
             return "Temperature exceeded warning threshold."
 
         elif risk_level == "CRITICAL":
-
             return "Thermal risk score reached critical level."
 
         elif risk_level == "HIGH":
-
             return "High thermal risk detected."
 
         elif risk_level == "MODERATE":
-
             return "Moderate thermal risk. Continue monitoring."
 
         elif pd.notna(rate) and rate > 0.5:
-
             return "Temperature is increasing. Monitor closely."
 
         return "Temperature is within configured demo limits."
@@ -136,30 +130,63 @@ def monitor_3d_temperature(
     critical_threshold=90
 ):
 
+    # Validate simulation time
+    try:
+        time_value = float(time_value)
+    except (TypeError, ValueError) as error:
+        raise ValueError("Simulation time must be numeric.") from error
+
+    if not pd.notna(time_value):
+        raise ValueError("Simulation time must be finite.")
+
+    # Check dataset
     file_path = Path("data/temperature_3d_data.csv")
 
     if not file_path.exists():
-
         raise FileNotFoundError(
             f"Temperature dataset not found: {file_path}"
         )
 
     df = pd.read_csv(file_path)
 
+    # Validate required columns
     required_columns = {
         "x", "y", "z", "time", "temperature"
     }
 
     if not required_columns.issubset(df.columns):
-
         raise ValueError(
             "Dataset must contain x, y, z, time and temperature columns."
         )
 
+    if df.empty:
+        raise ValueError("Temperature dataset is empty.")
+
+    # Validate temperature values
+    df["temperature"] = check_temperatures(
+        df["temperature"].values
+    )
+
+    # Validate coordinate and time values
+    for column in ["x", "y", "z", "time"]:
+
+        df[column] = pd.to_numeric(
+            df[column],
+            errors="coerce"
+        )
+
+        if not df[column].map(
+            lambda value: pd.notna(value) and abs(value) != float("inf")
+        ).all():
+
+            raise ValueError(
+                f"Invalid or non-finite values found in {column} column."
+            )
+
+    # Select current simulation time
     current_data = df[df["time"] == time_value]
 
     if current_data.empty:
-
         raise ValueError(
             f"No temperature data available for time {time_value}"
         )
@@ -191,9 +218,20 @@ def monitor_3d_temperature(
 
         time_difference = time_value - previous_time
 
+        if time_difference <= 0:
+            raise ValueError(
+                "Time difference must be greater than zero."
+            )
+
         rate = (
             temperature - previous_temperature
         ) / time_difference
+
+        if not pd.notna(rate) or abs(rate) == float("inf"):
+            raise ValueError("Invalid temperature rise rate.")
+
+    # Validate positive rise rate for safe calculations
+    safe_rate = check_positive_rate(rate) if rate is not None else None
 
     # Initialize monitoring system
     monitor = EarlyWarning3D(
@@ -201,19 +239,19 @@ def monitor_3d_temperature(
         critical_threshold=critical_threshold
     )
 
-    # Evaluate threshold status
+    # Evaluate temperature status
     status = monitor.evaluate(temperature)
 
     # Calculate thermal risk
     risk_score, risk_level = monitor.calculate_risk(
         temperature,
-        rate
+        safe_rate
     )
 
     # Generate explanation
     reason = monitor.generate_reason(
         temperature,
-        rate,
+        safe_rate,
         risk_level
     )
 
@@ -263,10 +301,7 @@ def monitor_3d_temperature(
 
     print("\nTEMPERATURE TREND")
 
-    print(
-        "Previous Temperature:",
-        previous_temperature
-    )
+    print("Previous Temperature:", previous_temperature)
 
     print(
         "Rate of Increase:",

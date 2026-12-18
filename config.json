@@ -1,0 +1,11 @@
+{
+    "temperature_unit": "C",
+    "warning_threshold": 70,
+    "critical_threshold": 90,
+    "risk_weights": {
+        "temperature": 0.6,
+        "rise_rate": 0.25,
+        "hotspot": 0.15
+    },
+    "alert_csv_path": "data/alert_history_3d.csv"
+}

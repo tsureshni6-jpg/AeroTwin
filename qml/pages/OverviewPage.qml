@@ -281,6 +281,10 @@ ScrollView {
             }
         }
 
+        TempStrip {
+            Layout.fillWidth: true
+        }
+
         // Bottom Row: Limitations Card
         Rectangle {
             Layout.fillWidth: true

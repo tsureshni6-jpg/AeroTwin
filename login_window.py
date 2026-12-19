@@ -10,6 +10,7 @@ from PySide6.QtWidgets import QMainWindow
 import auth
 import hello
 
+
 def find_login_page():
     here = Path(__file__).resolve().parent
     for folder in (here, here.parent):  # works from the project root or from ui/
@@ -18,18 +19,20 @@ def find_login_page():
             return page
     raise FileNotFoundError("frontend/login/index.html not found, searched from " + str(here))
 
+
 LOGIN_PAGE = find_login_page()
 
 
 class Bridge(QObject):
     """Python functions that the JavaScript in index.html is allowed to call."""
 
-    login_ok = Signal(str) # tells Python the login is complete (username)
-    helloResult = Signal(str) # tells the web page: ok, not_linked, cancelled, failed
+    login_ok = Signal(str)     # tells Python the login is complete (username)
+    helloResult = Signal(str)  # tells the web page: ok, not_linked, cancelled, failed
+    hello_busy = Signal(bool)  # True while the Windows Hello window is open
 
     def __init__(self):
         super().__init__()
-        self._user = None # set only after a correct password or Windows Hello
+        self._user = None      # set only after a correct password or Windows Hello
 
     @Slot(str, str, result=str)
     def checkLogin(self, username, password):
@@ -43,7 +46,7 @@ class Bridge(QObject):
 
     @Slot()
     def openDashboard(self):
-        if self._user: # ignored unless a login really succeeded
+        if self._user:  # ignored unless a login really succeeded
             self.login_ok.emit(self._user)
 
     # ----- Windows Hello -----
@@ -53,7 +56,7 @@ class Bridge(QObject):
 
     @Slot()
     def enableHello(self):
-        if self._user: # only after a correct password login
+        if self._user:  # only after a correct password login
             auth.link_hello(self._user)
 
     @Slot()
@@ -63,8 +66,10 @@ class Bridge(QObject):
             self.helloResult.emit("not_linked")
             return
 
-        def work(): # runs in a background thread so the window does not freeze
+        def work():  # runs in a background thread so the window does not freeze
+            self.hello_busy.emit(True)   # minimise AeroTwin so the Windows window is visible
             outcome = hello.verify("Sign in to AeroTwin")
+            self.hello_busy.emit(False)  # bring AeroTwin back
             if outcome == "verified":
                 self._user = linked
                 self.helloResult.emit("ok")
@@ -72,6 +77,7 @@ class Bridge(QObject):
                 self.helloResult.emit(outcome)
 
         threading.Thread(target=work, daemon=True).start()
+
 
 class LoginWindow(QMainWindow):
     login_success = Signal(str)
@@ -86,9 +92,17 @@ class LoginWindow(QMainWindow):
 
         self.bridge = Bridge()
         self.bridge.login_ok.connect(self.login_success)
+        self.bridge.hello_busy.connect(self.on_hello_busy)
         self.channel = QWebChannel(self.view.page())
-        self.channel.registerObject("bridge", self.bridge) # JS name: "bridge"
+        self.channel.registerObject("bridge", self.bridge)  # JS name: "bridge"
         self.view.page().setWebChannel(self.channel)
 
         self.view.load(QUrl.fromLocalFile(str(LOGIN_PAGE)))
 
+    def on_hello_busy(self, busy):
+        if busy:
+            self.showMinimized()   # otherwise the Windows Hello window opens behind this one
+        else:
+            self.showMaximized()
+            self.raise_()
+            self.activateWindow()

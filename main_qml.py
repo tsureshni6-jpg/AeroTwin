@@ -1,15 +1,21 @@
-
 import sys
 from pathlib import Path
 
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 
+from bridge.prediction_bridge import PredictionBridge
+from bridge.limits import load_limits
+
 
 def main():
     app = QGuiApplication(sys.argv)
 
     engine = QQmlApplicationEngine()
+
+    prediction_bridge = PredictionBridge()  # keep this variable so Python does not delete it
+    engine.rootContext().setContextProperty("predictionBridge", prediction_bridge)
+    engine.rootContext().setContextProperty("limits", load_limits())
 
     qml_file = Path(__file__).parent / "qml" / "Main.qml"
 

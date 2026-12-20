@@ -27,7 +27,9 @@ ApplicationWindow {
         "Validation",
         "Training and Comparison",
         "Export",
-        "AI Assistant"
+        "AI Assistant",
+        "Live Monitoring",
+        "Prediction"
     ]
 
     readonly property var validationSample: AppState.sampleField(AppState.probeNormX, AppState.probeNormY)
@@ -164,6 +166,18 @@ ApplicationWindow {
                     iconType: "sparkle"
                     active: AppState.currentPage === 5
                     onClicked: AppState.currentPage = 5
+                }
+                SidebarButton {
+                    label: "Live Monitoring"
+                    iconType: "trend"
+                    active: AppState.currentPage === 6
+                    onClicked: AppState.currentPage = 6
+                }
+                SidebarButton {
+                    label: "Prediction"
+                    iconType: "trend"
+                    active: AppState.currentPage === 7
+                    onClicked: AppState.currentPage = 7
                 }
 
                 Item { Layout.fillHeight: true }
@@ -635,6 +649,8 @@ ApplicationWindow {
                 TrainingPage {}
                 ExportPage {}
                 AssistantPage {}
+                MonitoringPage {}
+                PredictionPage{}
             }
         }
     }

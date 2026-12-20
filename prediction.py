@@ -1,30 +1,24 @@
 import torch
-from pinn_model import PINN
 
 
-def predict_temperature(model, x, y, z, time):
+def predict_temperatures(model, coordinates):
+    inputs = torch.as_tensor(coordinates, dtype=torch.float32)
+
+    if inputs.ndim == 1:
+        inputs = inputs.unsqueeze(0)
+
+    if inputs.ndim != 2 or inputs.shape[1] != 3:
+        raise ValueError(
+            "coordinates must contain rows of [x, y, time]"
+        )
+
     model.eval()
 
-    inputs = torch.tensor(
-        [[x, y, z, time]],
-        dtype=torch.float32,
-    )
-
     with torch.no_grad():
-        temperature = model(inputs)
+        temperatures = model(inputs).squeeze(-1)
 
-    return temperature.item()
+    return temperatures.cpu().tolist()
 
 
-if __name__ == "__main__":
-    model = PINN()
-
-    result = predict_temperature(
-        model=model,
-        x=0.1,
-        y=0.2,
-        z=0.3,
-        time=0.0,
-    )
-
-    print("Predicted temperature:", result)
+def predict_temperature(model, x, y, time):
+    return predict_temperatures(model, [[x, y, time]])[0]

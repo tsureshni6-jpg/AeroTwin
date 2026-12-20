@@ -1,0 +1,7 @@
+{
+  "alpha_used": 0.01,
+  "alpha_note": "Provisional software-test value; physical value unconfirmed",
+  "temperature_unit": "Unconfirmed in dataset",
+  "best_validation_mse": 165.67080688476562,
+  "test_mse": 171.43714904785156
+}

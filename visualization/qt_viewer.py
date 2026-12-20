@@ -60,7 +60,7 @@ class ThermalBladeWidget(QWidget):
         layout.addWidget(self.slider)
 
         reset = QPushButton("Reset Camera")
-        reset.clicked.connect(self.plotter.reset_camera)
+        reset.clicked.connect(lambda checked=False: (self.plotter.view_isometric(), self.plotter.reset_camera(), self.plotter.render()))
         layout.addWidget(reset)
 
         self.update_heatmap(30)
@@ -101,4 +101,5 @@ if __name__ == "__main__":
     window.resize(1200, 800)
     window.show()
     sys.exit(app.exec())
+
 

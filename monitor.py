@@ -1,4 +1,3 @@
-
 import csv
 import os
 import numpy as np
@@ -51,8 +50,19 @@ def _risk_level(score):
     return "CRITICAL"
 
 
-# 4. Save Alert History
-def log_alert(cfg, t, level, max_temp):
+# 4. Save Detailed Alert History
+def log_alert(
+    cfg,
+    t,
+    level,
+    max_temp,
+    mean_temp,
+    trend,
+    rise_rate,
+    risk_score,
+    risk_level,
+    message
+):
 
     path = cfg["alert_csv_path"]
 
@@ -63,14 +73,34 @@ def log_alert(cfg, t, level, max_temp):
 
     new_file = not os.path.exists(path)
 
-    with open(path, "a", newline="") as file:
+    with open(path, "a", newline="", encoding="utf-8") as file:
 
         writer = csv.writer(file)
 
         if new_file:
-            writer.writerow(["time", "level", "max_temp"])
+            writer.writerow([
+                "time",
+                "alert_level",
+                "max_temp",
+                "mean_temp",
+                "trend",
+                "rise_rate",
+                "risk_score",
+                "risk_level",
+                "message"
+            ])
 
-        writer.writerow([t, level, round(max_temp, 2)])
+        writer.writerow([
+            t,
+            level,
+            round(max_temp, 2),
+            round(mean_temp, 2),
+            trend,
+            round(rise_rate, 3),
+            round(risk_score, 3),
+            risk_level,
+            message
+        ])
 
 
 # 5. Main Monitoring Function
@@ -169,6 +199,9 @@ def evaluate(temps, t, cfg, prev_state=None):
 
         risk = max(risk, 0.60)
 
+    trend = _trend(rise_rate)
+    risk_level = _risk_level(risk)
+
     # Alert Hysteresis
     previous_alert = state["alert"]
     margin = cfg["hysteresis"]
@@ -189,34 +222,49 @@ def evaluate(temps, t, cfg, prev_state=None):
 
         level = None
 
-    # Save alert only when status changes
-    if level is not None and level != previous_alert:
-
-        log_alert(cfg, t, level, max_temp)
-
+    # Prepare alert
     alert = None
 
     if level:
 
+        message = (
+            f"{level}: {max_temp:.1f} "
+            f"{cfg['temperature_unit']}"
+        )
+
         alert = {
             "level": level,
-            "message": (
-                f"{level}: {max_temp:.1f} "
-                f"{cfg['temperature_unit']}"
-            )
+            "message": message
         }
 
+    # Save alert only when status changes
+    if level is not None and level != previous_alert:
+
+        log_alert(
+            cfg,
+            t,
+            level,
+            max_temp,
+            mean_temp,
+            trend,
+            rise_rate,
+            round(risk, 3),
+            risk_level,
+            message
+        )
+
+    # Monitoring Result
     result = {
 
         "time": t,
         "max_temp": max_temp,
         "mean_temp": mean_temp,
         "hotspot": hotspot,
-        "trend": _trend(rise_rate),
+        "trend": trend,
         "rise_rate": rise_rate,
         "time_to_critical": time_to_critical,
         "risk_score": round(risk, 3),
-        "risk_level": _risk_level(risk),
+        "risk_level": risk_level,
         "alert": alert
 
     }

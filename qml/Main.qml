@@ -29,7 +29,8 @@ ApplicationWindow {
         "Export",
         "AI Assistant",
         "Live Monitoring",
-        "Prediction"
+        "Prediction",
+        "Alerts"
     ]
 
     readonly property var validationSample: AppState.sampleField(AppState.probeNormX, AppState.probeNormY)
@@ -178,6 +179,12 @@ ApplicationWindow {
                     iconType: "trend"
                     active: AppState.currentPage === 7
                     onClicked: AppState.currentPage = 7
+                }
+                SidebarButton {
+                    label: "Alerts"
+                    iconType: "bars"
+                    active: AppState.currentPage === 8
+                    onClicked: AppState.currentPage = 8
                 }
 
                 Item { Layout.fillHeight: true }
@@ -651,6 +658,7 @@ ApplicationWindow {
                 AssistantPage {}
                 MonitoringPage {}
                 PredictionPage{}
+                AlertsPage{}
             }
         }
     }

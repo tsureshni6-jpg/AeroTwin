@@ -1,12 +1,13 @@
-
+﻿
 import QtQuick
 import QtQuick.Layouts
+import ".."
 
 ColumnLayout {
     id: strip
-    spacing: 10
+    spacing: Theme.spaceMd
 
-    readonly property bool hasFeed: typeof tempFeed !== "undefined"
+    readonly property bool hasFeed: (typeof tempFeed !== "undefined" && tempFeed !== null)
     readonly property real warn: hasFeed ? tempFeed.warnLimit : 75
     readonly property real danger: hasFeed ? tempFeed.dangerLimit : 90
 
@@ -36,15 +37,16 @@ ColumnLayout {
 
     Text {
         text: "LIVE BLADE TEMPERATURES"
-        color: "#E8C879"
-        font.pixelSize: 12
-        font.bold: true
-        font.letterSpacing: 1.5
+        color: Theme.textMuted
+        font.family: Theme.fontSans
+        font.pixelSize: Theme.typeCaption
+        font.weight: Font.DemiBold
+        font.letterSpacing: 1.4
     }
 
     RowLayout {
         Layout.fillWidth: true
-        spacing: 14
+        spacing: Theme.spaceLg
 
         Repeater {
             model: blades
@@ -61,3 +63,4 @@ ColumnLayout {
         }
     }
 }
+

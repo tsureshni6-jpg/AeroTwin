@@ -1,0 +1,13 @@
+{
+    "temperature_unit": "C",
+    "warning_threshold": 700,
+    "critical_threshold": 850,
+    "hysteresis": 10,
+    "max_rise_rate": 5.0,
+    "risk_weights": {
+        "temperature": 0.5,
+        "rise_rate": 0.3,
+        "hotspot": 0.2
+    },
+    "alert_csv_path": "alert_history.csv"
+}

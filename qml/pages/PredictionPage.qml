@@ -16,11 +16,13 @@ Item {
     property bool running: false
     property bool hasResult: false
     property real predicted: 0
+    property real shownPredicted: predicted
+    Behavior on shownPredicted { NumberAnimation { duration: Theme.durationSlow; easing.type: Theme.easingOut } }
     property string unit: "C"
     property bool isDemo: true
     property string errorText: ""
 
-    readonly property color dangerColor: "#EF4444"
+    readonly property color dangerColor: Theme.isDark ? "#EF4444" : "#B91C1C"
     readonly property bool canPredict: bridgeReady && !running
     readonly property color statusColor: !hasResult ? Theme.textMuted
                                        : predicted >= critLimit ? dangerColor
@@ -51,7 +53,12 @@ Item {
             h.push(result.predicted)
             if (h.length > 20) h.shift()
             page.history = h
-            chart.requestPaint()
+            if (Theme.reduceMotion) {
+                chart.drawProgress = 1.0
+                chart.requestPaint()
+            } else {
+                chartDrawAnim.restart()
+            }
         }
 
         function onPredictionFailed(message) {
@@ -266,9 +273,9 @@ Item {
                     }
 
                     Text {
-                        text: page.hasResult ? page.predicted.toFixed(1) + " °" + page.unit : "--- °C"
+                        text: page.hasResult ? page.shownPredicted.toFixed(1) + " °" + page.unit : "--- °C"
                         color: page.statusColor
-                        font.family: Theme.fontSans
+                        font.family: Theme.fontDisplay
                         font.pixelSize: 36
                         font.weight: Font.Bold
                     }
@@ -312,10 +319,22 @@ Item {
                         Layout.fillHeight: true
 
                         property bool dark: Theme.isDark
+                        property real drawProgress: 1.0
+                        onDrawProgressChanged: requestPaint()
                         onDarkChanged: requestPaint()
                         onWidthChanged: requestPaint()
                         onHeightChanged: requestPaint()
                         Component.onCompleted: requestPaint()
+
+                        NumberAnimation {
+                            id: chartDrawAnim
+                            target: chart
+                            property: "drawProgress"
+                            from: 0.0
+                            to: 1.0
+                            duration: Theme.durationSlow
+                            easing.type: Theme.easingOut
+                        }
 
                         onPaint: {
                             var ctx = getContext("2d")
@@ -374,21 +393,29 @@ Item {
                                 return
                             }
 
-                            // prediction line (20 slots)
+                            // prediction line (20 slots) with smooth draw-in progress
                             var slots = 20
                             function xPos(i) { return padL + i * w / (slots - 1) }
+                            var maxIdx = data.length === 1 ? 0 : (data.length - 1) * chart.drawProgress
+                            var fullEnd = Math.floor(maxIdx)
+                            var frac = maxIdx - fullEnd
                             ctx.strokeStyle = Theme.accentCyan
                             ctx.lineWidth = 2.5
                             ctx.lineJoin = "round"
                             ctx.beginPath()
-                            for (var j = 0; j < data.length; j++) {
+                            for (var j = 0; j <= Math.min(fullEnd, data.length - 1); j++) {
                                 if (j === 0) ctx.moveTo(xPos(j), yPos(data[j]))
                                 else ctx.lineTo(xPos(j), yPos(data[j]))
+                            }
+                            if (frac > 0 && fullEnd + 1 < data.length) {
+                                var lx = xPos(fullEnd) + (xPos(fullEnd + 1) - xPos(fullEnd)) * frac
+                                var ly = yPos(data[fullEnd]) + (yPos(fullEnd + 1) - yPos(data[fullEnd])) * frac
+                                ctx.lineTo(lx, ly)
                             }
                             ctx.stroke()
 
                             ctx.fillStyle = Theme.accentCyan
-                            for (var k = 0; k < data.length; k++) {
+                            for (var k = 0; k <= Math.min(fullEnd, data.length - 1); k++) {
                                 ctx.beginPath()
                                 ctx.arc(xPos(k), yPos(data[k]), 3.5, 0, Math.PI * 2)
                                 ctx.fill()

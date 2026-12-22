@@ -12,19 +12,57 @@ Rectangle {
     property string statusBadge: ""
     property alias bodyContent: bodyContainer.data
     property alias headerExtra: headerRightSlot.data
-    property int cardPadding: 18
+    property int cardPadding: 20
 
-    color: Theme.cardBg
-    radius: 12
+    radius: Theme.radiusCard
+    gradient: Gradient {
+        GradientStop { position: 0.0; color: Theme.cardSurfaceTop }
+        GradientStop { position: 1.0; color: Theme.cardSurfaceBottom }
+    }
     border.width: 1
-    border.color: Theme.cardBorder
+    border.color: statHover.hovered ? Theme.cardBorderHover : Theme.cardBorder
     clip: true
 
     implicitWidth: 200
     implicitHeight: innerCol.implicitHeight + cardPadding * 2
 
-    Behavior on color { ColorAnimation { duration: 150 } }
-    Behavior on border.color { ColorAnimation { duration: 150 } }
+    Behavior on border.color { ColorAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
+
+    HoverHandler {
+        id: statHover
+    }
+
+    // Hover lift (-2 px)
+    transform: Translate {
+        y: (statHover.hovered && !Theme.reduceMotion) ? -2 : 0
+        Behavior on y { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
+    }
+
+    // 1 px inner translucent glass border + subtle border glow on hover
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: 1
+        radius: Math.max(0, Theme.radiusCard - 1)
+        color: "transparent"
+        border.width: 1
+        border.color: statHover.hovered ? Theme.glowCyan : Theme.cardInnerBorder
+        Behavior on border.color { ColorAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
+    }
+
+    // Soft top-left glass light hairline
+    Rectangle {
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: Theme.radiusCard
+        anchors.rightMargin: Theme.radiusCard
+        height: 1
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: Theme.cardHighlight }
+            GradientStop { position: 0.55; color: "transparent" }
+        }
+    }
 
     ColumnLayout {
         id: innerCol
@@ -43,9 +81,9 @@ Rectangle {
                 text: card.title
                 color: Theme.textMuted
                 font.family: Theme.fontSans
-                font.pixelSize: 11
+                font.pixelSize: 10
                 font.weight: Font.DemiBold
-                font.letterSpacing: 0.7
+                font.letterSpacing: 1.2
             }
 
             InfoBadge {

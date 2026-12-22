@@ -14,15 +14,67 @@ Rectangle {
     property var detailRows: []       // optional [{label, value}] instead of big value
 
     Layout.fillWidth: true
-    implicitHeight: 122
+    implicitHeight: 128
 
-    color: Theme.cardBg
-    radius: 12
+    radius: Theme.radiusCard
+    gradient: Gradient {
+        GradientStop { position: 0.0; color: Theme.cardSurfaceTop }
+        GradientStop { position: 1.0; color: Theme.cardSurfaceBottom }
+    }
     border.width: 1
     border.color: cardHover.hovered ? Theme.cardBorderHover : Theme.cardBorder
 
-    Behavior on color { ColorAnimation { duration: 140 } }
-    Behavior on border.color { ColorAnimation { duration: 140 } }
+    Behavior on border.color { ColorAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
+
+    // Hover lift (-2 px)
+    transform: Translate {
+        y: (cardHover.hovered && !Theme.reduceMotion) ? -2 : 0
+        Behavior on y { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
+    }
+
+    // Soft growing shadow layer on hover
+    Rectangle {
+        z: -1
+        anchors.fill: parent
+        anchors.topMargin: cardHover.hovered ? 8 : 3
+        anchors.bottomMargin: cardHover.hovered ? -8 : -3
+        anchors.leftMargin: cardHover.hovered ? -2 : 1
+        anchors.rightMargin: cardHover.hovered ? -2 : 1
+        radius: Theme.radiusCard + (cardHover.hovered ? 2 : 0)
+        color: cardHover.hovered ? Theme.shadowMedium : Theme.shadowSoft
+        opacity: cardHover.hovered ? 0.85 : 0.45
+
+        Behavior on anchors.topMargin { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
+        Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
+        Behavior on opacity { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
+        Behavior on color { ColorAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
+    }
+
+    // 1 px inner translucent glass border + subtle border glow on hover
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: 1
+        radius: Math.max(0, Theme.radiusCard - 1)
+        color: "transparent"
+        border.width: 1
+        border.color: cardHover.hovered ? Theme.glowCyan : Theme.cardInnerBorder
+        Behavior on border.color { ColorAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
+    }
+
+    // Soft top-left glass light hairline
+    Rectangle {
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: Theme.radiusCard
+        anchors.rightMargin: Theme.radiusCard
+        height: 1
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: Theme.cardHighlight }
+            GradientStop { position: 0.6; color: "transparent" }
+        }
+    }
 
     HoverHandler {
         id: cardHover
@@ -41,9 +93,9 @@ Rectangle {
                 text: metricCard.title
                 color: Theme.textMuted
                 font.family: Theme.fontSans
-                font.pixelSize: 11
+                font.pixelSize: 10
                 font.weight: Font.DemiBold
-                font.letterSpacing: 0.6
+                font.letterSpacing: 1.2
                 wrapMode: Text.WordWrap
                 Layout.fillWidth: true
             }
@@ -95,9 +147,10 @@ Rectangle {
             visible: metricCard.detailRows.length === 0
             text: metricCard.value
             color: Theme.accentAmber
-            font.family: Theme.fontMono
-            font.pixelSize: 22
+            font.family: Theme.fontDisplay
+            font.pixelSize: 26
             font.weight: Font.Bold
+            font.letterSpacing: -0.5
             Layout.fillWidth: true
             elide: Text.ElideRight
         }

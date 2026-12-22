@@ -15,6 +15,138 @@ ApplicationWindow {
     minimumHeight: 600
     title: "AeroTwin | PINN Workbench"
     color: Theme.windowBg
+    opacity: 0
+
+    property bool _fadedIn: false
+    property var _visitedPages: ({})
+    property var _staggerQueue: []
+
+    function collectPageCards(rootItem) {
+        if (!rootItem) return []
+        var node = rootItem
+        // Unwrap ScrollView contentItem (e.g. OverviewPage)
+        if (node.contentItem && node.contentItem.children && node.contentItem.children.length > 0) {
+            node = node.contentItem
+        }
+        // Step through single-child layout wrappers until we reach multiple cards/rows
+        for (var depth = 0; depth < 3; depth++) {
+            var vis = []
+            var kids = node.children || []
+            for (var i = 0; i < kids.length; i++) {
+                var c = kids[i]
+                if (c && c.visible && typeof c.opacity === "number" && c.width > 0 && c.height > 0) {
+                    vis.push(c)
+                }
+            }
+            if (vis.length === 1 && vis[0].children && vis[0].children.length > 1) {
+                node = vis[0]
+            } else {
+                return vis
+            }
+        }
+        return []
+    }
+
+    function flushStaggerQueue() {
+        staggerTimer.stop()
+        for (var i = 0; i < _staggerQueue.length; i++) {
+            if (_staggerQueue[i]) _staggerQueue[i].opacity = 1
+        }
+        _staggerQueue = []
+    }
+
+    function startPageTransition(idx) {
+        flushStaggerQueue()
+        if (Theme.reduceMotion) {
+            pageStack.opacity = 1
+            pageSlide.y = 0
+            return
+        }
+        pageTransition.restart()
+        if (_visitedPages[idx]) return
+        var visited = Object.assign({}, _visitedPages)
+        visited[idx] = true
+        _visitedPages = visited
+        var page = pageStack.children[idx]
+        var cards = collectPageCards(page)
+        if (cards.length <= 1) return
+        for (var j = 0; j < cards.length; j++) {
+            cards[j].opacity = 0
+        }
+        _staggerQueue = cards
+        staggerTimer.restart()
+    }
+
+    NumberAnimation {
+        id: fadeInAnim
+        target: root
+        property: "opacity"
+        from: 0
+        to: 1
+        duration: Theme.animSlow
+        easing.type: Theme.easingOut
+    }
+
+    ParallelAnimation {
+        id: pageTransition
+        NumberAnimation {
+            target: pageStack
+            property: "opacity"
+            from: 0.0
+            to: 1.0
+            duration: Theme.durationNormal
+            easing.type: Theme.easingOut
+        }
+        NumberAnimation {
+            target: pageSlide
+            property: "y"
+            from: 12
+            to: 0
+            duration: Theme.durationNormal
+            easing.type: Theme.easingOut
+        }
+    }
+
+    Component {
+        id: cardFadeComp
+        NumberAnimation {
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: Theme.durationNormal
+            easing.type: Theme.easingOut
+            onFinished: destroy()
+        }
+    }
+
+    Timer {
+        id: staggerTimer
+        interval: 40
+        repeat: true
+        onTriggered: {
+            if (root._staggerQueue.length === 0) {
+                stop()
+                return
+            }
+            var item = root._staggerQueue.shift()
+            if (!item) return
+            if (Theme.reduceMotion) {
+                item.opacity = 1
+                root.flushStaggerQueue()
+                return
+            }
+            var anim = cardFadeComp.createObject(root, { target: item })
+            if (anim) anim.start()
+            else item.opacity = 1
+        }
+    }
+
+    onFrameSwapped: {
+        if (!_fadedIn) {
+            _fadedIn = true
+            fadeInAnim.start()
+        }
+    }
 
     function setPage(idx) { AppState.currentPage = idx }
     function setDark(dark) { Theme.isDark = dark }
@@ -35,13 +167,51 @@ ApplicationWindow {
 
     readonly property var validationSample: AppState.sampleField(AppState.probeNormX, AppState.probeNormY)
 
-    // Subtle ambient top glow matching design mockups
+    // Bundled open-licence fonts: set source once TTF files are added to assets/fonts/
+    // (leaving source empty when missing prevents Qt "Cannot load font" errors; Theme falls back to Segoe UI)
+    FontLoader {
+        id: fontSansLoader
+        source: ""
+        onStatusChanged: if (status === FontLoader.Ready) Theme.loadedFontSans = name
+    }
+    FontLoader {
+        id: fontDisplayLoader
+        source: ""
+        onStatusChanged: if (status === FontLoader.Ready) Theme.loadedFontDisplay = name
+    }
+    FontLoader {
+        id: fontMonoLoader
+        source: ""
+        onStatusChanged: if (status === FontLoader.Ready) Theme.loadedFontMono = name
+    }
+
+    // Subtle ambient top-left cyan glow + soft secondary purple depth
     Rectangle {
         anchors.fill: parent
         gradient: Gradient {
             GradientStop { position: 0.0; color: Theme.windowBgTop }
-            GradientStop { position: 0.45; color: Theme.windowBg }
+            GradientStop { position: 0.5; color: Theme.windowBg }
             GradientStop { position: 1.0; color: Theme.windowBg }
+        }
+        Rectangle {
+            width: parent.width * 0.55
+            height: parent.height * 0.45
+            anchors.left: parent.left
+            anchors.top: parent.top
+            radius: width * 0.5
+            color: Theme.glowCyanSoft
+            opacity: Theme.isDark ? 0.25 : 0.18
+            scale: 1.35
+        }
+        Rectangle {
+            width: parent.width * 0.5
+            height: parent.height * 0.45
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+            radius: width * 0.5
+            color: Theme.glowPurpleSoft
+            opacity: Theme.isDark ? 0.22 : 0.14
+            scale: 1.3
         }
     }
 
@@ -82,32 +252,53 @@ ApplicationWindow {
                     Layout.bottomMargin: 22
                     spacing: 11
 
-                    Rectangle {
-                        width: 34
-                        height: 34
-                        radius: 9
-                        gradient: Gradient {
-                            GradientStop { position: 0.0; color: "#4F46E5" }
-                            GradientStop { position: 1.0; color: "#7C3AED" }
+                    Item {
+                        id: brandLogoWrap
+                        width: 38
+                        height: 38
+
+                        // Soft cyan glow behind mark on hover
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 44
+                            height: 44
+                            radius: 22
+                            color: Theme.glowCyan
+                            opacity: brandLogoMouse.containsMouse ? 0.85 : 0.0
+                            Behavior on opacity {
+                                NumberAnimation {
+                                    duration: Theme.durationNormal
+                                    easing.type: Theme.easingOut
+                                }
+                            }
                         }
 
-                        Canvas {
-                            anchors.fill: parent
-                            onPaint: {
-                                var ctx = getContext("2d")
-                                ctx.reset()
-                                ctx.strokeStyle = "#E0F2FE"
-                                ctx.lineWidth = 1.8
-                                ctx.lineCap = "round"
-                                ctx.beginPath()
-                                ctx.moveTo(8, 15)
-                                ctx.bezierCurveTo(13, 10, 21, 20, 26, 14)
-                                ctx.stroke()
-                                ctx.beginPath()
-                                ctx.moveTo(8, 20)
-                                ctx.bezierCurveTo(14, 16, 20, 24, 26, 19)
-                                ctx.stroke()
+                        Image {
+                            id: brandLogoMark
+                            anchors.centerIn: parent
+                            width: 34
+                            height: 34
+                            source: Qt.resolvedUrl("../assets/logo/aerotwin-mark.svg")
+                            sourceSize: Qt.size(128, 128)
+                            fillMode: Image.PreserveAspectFit
+                            smooth: true
+                            mipmap: true
+                            rotation: Theme.reduceMotion ? 0 : -45
+
+                            NumberAnimation on rotation {
+                                running: !Theme.reduceMotion
+                                from: -45
+                                to: 0
+                                duration: Theme.durationSlow
+                                easing.type: Theme.easingOut
                             }
+                        }
+
+                        MouseArea {
+                            id: brandLogoMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            acceptedButtons: Qt.NoButton
                         }
                     }
 
@@ -293,17 +484,20 @@ ApplicationWindow {
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 24
-                    anchors.rightMargin: 24
-                    spacing: 14
+                    anchors.leftMargin: Theme.spaceXl
+                    anchors.rightMargin: Theme.spaceXl
+                    spacing: Theme.spaceMd
 
                     // Page Title
                     Text {
                         text: root.pageTitles[AppState.currentPage]
                         color: Theme.textPrimary
-                        font.family: Theme.fontSans
-                        font.pixelSize: 21
+                        font.family: Theme.fontDisplay
+                        font.pixelSize: Theme.typeTitle
                         font.weight: Font.Bold
+                        font.letterSpacing: -0.4
+                        elide: Text.ElideRight
+                        Layout.maximumWidth: root.width < 1050 ? 210 : 320
                     }
 
                     // Page 0 inline equation
@@ -542,6 +736,66 @@ ApplicationWindow {
                         }
                     }
 
+                    // Reduce motion Toggle Button
+                    Rectangle {
+                        id: motionToggleBtn
+                        width: 32
+                        height: 32
+                        radius: 16
+                        color: motionBtnMouse.containsMouse ? Theme.cardBgElevated : (Theme.reduceMotion ? Theme.accentPurpleSoft : Theme.pillBg)
+                        border.width: 1
+                        border.color: Theme.reduceMotion ? Theme.accentCyan : Theme.pillBorder
+
+                        Behavior on color { ColorAnimation { duration: Theme.durationFast; easing.type: Theme.easingOut } }
+                        Behavior on border.color { ColorAnimation { duration: Theme.durationFast; easing.type: Theme.easingOut } }
+
+                        Canvas {
+                            id: motionIconCanvas
+                            anchors.centerIn: parent
+                            width: 16
+                            height: 16
+                            property bool reduced: Theme.reduceMotion
+                            property bool dark: Theme.isDark
+                            onReducedChanged: requestPaint()
+                            onDarkChanged: requestPaint()
+                            Component.onCompleted: requestPaint()
+
+                            onPaint: {
+                                var ctx = getContext("2d")
+                                ctx.reset()
+                                ctx.strokeStyle = Theme.reduceMotion ? Theme.accentCyan : Theme.textSecondary
+                                ctx.lineWidth = 1.5
+                                ctx.lineCap = "round"
+                                if (Theme.reduceMotion) {
+                                    // Pause bars icon when motion is reduced
+                                    ctx.beginPath()
+                                    ctx.moveTo(6, 4.5); ctx.lineTo(6, 11.5)
+                                    ctx.moveTo(10, 4.5); ctx.lineTo(10, 11.5)
+                                    ctx.stroke()
+                                } else {
+                                    // Gentle motion wave icon when animations are active
+                                    ctx.beginPath()
+                                    ctx.moveTo(2.5, 8)
+                                    ctx.bezierCurveTo(5, 4, 7, 12, 9.5, 8)
+                                    ctx.bezierCurveTo(11, 5.5, 12.5, 10.5, 13.5, 8)
+                                    ctx.stroke()
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            id: motionBtnMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: Theme.reduceMotion = !Theme.reduceMotion
+                        }
+
+                        ToolTip.visible: motionBtnMouse.containsMouse
+                        ToolTip.delay: 300
+                        ToolTip.text: Theme.reduceMotion ? "Reduce motion: ON (click to enable animations)" : "Reduce motion: OFF (click to reduce animations)"
+                    }
+
                     // Dark / Light Theme Toggle Button
                     Rectangle {
                         id: themeToggleBtn
@@ -642,13 +896,21 @@ ApplicationWindow {
                 }
             }
 
-            // StackLayout holding the 6 Pages
+            // StackLayout holding the 9 Pages with calm fade-in + slide-up on switch
             StackLayout {
                 id: pageStack
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                Layout.margins: 22
+                Layout.margins: root.width < 1100 ? Theme.spaceLg : Theme.spaceXl
                 currentIndex: AppState.currentPage
+
+                transform: Translate {
+                    id: pageSlide
+                    y: 0
+                }
+
+                onCurrentIndexChanged: root.startPageTransition(currentIndex)
+                Component.onCompleted: root.startPageTransition(currentIndex)
 
                 OverviewPage {}
                 FlowPage {}

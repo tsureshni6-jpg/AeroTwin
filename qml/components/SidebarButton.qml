@@ -18,21 +18,35 @@ Rectangle {
     color: active
         ? Theme.navActiveBg
         : (mouseArea.containsMouse ? Theme.navHoverBg : "transparent")
-    border.width: active ? 1 : 0
-    border.color: active ? Theme.navActiveBorder : "transparent"
+    border.width: 1
+    border.color: active
+        ? Theme.navActiveBorder
+        : (mouseArea.containsMouse ? Theme.glowCyan : "transparent")
 
-    Behavior on color { ColorAnimation { duration: 140 } }
+    Behavior on color { ColorAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
+    Behavior on border.color { ColorAnimation { duration: Theme.durationFast; easing.type: Theme.easingOut } }
 
-    // Left vertical cyan accent indicator when active
+    // Soft hover lift (subtle -1 px on pill)
+    transform: Translate {
+        y: (mouseArea.containsMouse && !active && !Theme.reduceMotion) ? -1 : 0
+        Behavior on y { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easingOut } }
+    }
+
+    // Left vertical sliding cyan accent indicator when active
     Rectangle {
-        visible: btn.active
         width: 3
-        height: 18
+        height: btn.active ? 18 : 6
         radius: 1.5
         color: Theme.navIndicator
+        opacity: btn.active ? 1.0 : 0.0
         anchors.left: parent.left
         anchors.leftMargin: 10
         anchors.verticalCenter: parent.verticalCenter
+        anchors.verticalCenterOffset: btn.active ? 0 : 8
+
+        Behavior on height { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
+        Behavior on opacity { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
+        Behavior on anchors.verticalCenterOffset { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
     }
 
     RowLayout {
@@ -46,6 +60,9 @@ Rectangle {
             Layout.preferredWidth: 16
             Layout.preferredHeight: 16
             Layout.alignment: Qt.AlignVCenter
+            scale: (mouseArea.containsMouse && !Theme.reduceMotion) ? 1.12 : 1.0
+
+            Behavior on scale { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easingOut } }
 
             property color strokeColor: btn.active
                 ? (Theme.isDark ? "#93C5FD" : Theme.navActiveText)

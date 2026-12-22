@@ -1,4 +1,5 @@
 import QtQuick
+import ".."
 
 Rectangle {
     id: card
@@ -10,18 +11,101 @@ Rectangle {
 
     readonly property bool isDanger: shown >= dangerLimit
     readonly property bool isWarn: shown >= warnLimit && !isDanger
-    readonly property color statusColor: isDanger ? "#FF4D6D" : (isWarn ? "#FFC247" : "#22D39B")
+    readonly property color statusColor: isDanger
+        ? (Theme.isDark ? "#FF4D6D" : "#B91C1C")
+        : (isWarn ? (Theme.isDark ? "#FFC247" : "#B45309") : (Theme.isDark ? "#22D39B" : Theme.statusGreen))
     readonly property string statusText: isDanger ? "DANGER" : (isWarn ? "HIGH" : "NORMAL")
 
     property real shown: temperature                       // smooth number on screen
-    Behavior on shown { NumberAnimation { duration: 700; easing.type: Easing.InOutQuad } }
+    Behavior on shown { NumberAnimation { duration: Theme.durationSlow; easing.type: Theme.easingOut } }
 
-    implicitHeight: 128
-    radius: 16
-    color: "#14FFFFFF"
+    implicitHeight: 132
+    radius: Theme.radiusCard
+    gradient: Gradient {
+        GradientStop { position: 0.0; color: Theme.cardSurfaceTop }
+        GradientStop { position: 1.0; color: Theme.cardSurfaceBottom }
+    }
     border.width: 1
-    border.color: Qt.rgba(statusColor.r, statusColor.g, statusColor.b, 0.6)
-    Behavior on border.color { ColorAnimation { duration: 400 } }
+    border.color: tempHover.hovered
+        ? Qt.rgba(statusColor.r, statusColor.g, statusColor.b, Theme.isDark ? 0.85 : 0.9)
+        : Qt.rgba(statusColor.r, statusColor.g, statusColor.b, Theme.isDark ? 0.45 : 0.6)
+    Behavior on border.color { ColorAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
+
+    HoverHandler {
+        id: tempHover
+    }
+
+    // Hover lift (-2 px)
+    transform: Translate {
+        y: (tempHover.hovered && !Theme.reduceMotion) ? -2 : 0
+        Behavior on y { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
+    }
+
+    // Soft growing shadow layer on hover
+    Rectangle {
+        z: -1
+        anchors.fill: parent
+        anchors.topMargin: tempHover.hovered ? 8 : 3
+        anchors.bottomMargin: tempHover.hovered ? -8 : -3
+        anchors.leftMargin: tempHover.hovered ? -2 : 1
+        anchors.rightMargin: tempHover.hovered ? -2 : 1
+        radius: Theme.radiusCard + (tempHover.hovered ? 2 : 0)
+        color: tempHover.hovered ? Theme.shadowMedium : Theme.shadowSoft
+        opacity: tempHover.hovered ? 0.85 : 0.45
+
+        Behavior on anchors.topMargin { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
+        Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
+        Behavior on opacity { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
+    }
+
+    // Gentle pulsing danger glow ring ONLY when temperature is in danger
+    Rectangle {
+        id: dangerGlow
+        z: -1
+        anchors.fill: parent
+        anchors.margins: -3
+        radius: Theme.radiusCard + 3
+        color: "transparent"
+        border.width: 2
+        border.color: Theme.glowRed
+        visible: card.isDanger
+        opacity: Theme.reduceMotion ? 0.8 : 0.45
+
+        SequentialAnimation on opacity {
+            running: card.isDanger && !Theme.reduceMotion
+            loops: Animation.Infinite
+            NumberAnimation { to: 1.0; duration: 400; easing.type: Theme.easingOut }
+            NumberAnimation { to: 0.25; duration: 400; easing.type: Theme.easingOut }
+        }
+    }
+
+    // 1 px inner translucent glass border + subtle border glow on hover
+    Rectangle {
+        anchors.fill: parent
+        anchors.margins: 1
+        radius: Math.max(0, Theme.radiusCard - 1)
+        color: "transparent"
+        border.width: 1
+        border.color: tempHover.hovered
+            ? Qt.rgba(card.statusColor.r, card.statusColor.g, card.statusColor.b, 0.35)
+            : Theme.cardInnerBorder
+        Behavior on border.color { ColorAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
+    }
+
+    // Soft top-left glass light hairline
+    Rectangle {
+        anchors.top: parent.top
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.leftMargin: Theme.radiusCard
+        anchors.rightMargin: Theme.radiusCard
+        height: 1
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+            GradientStop { position: 0.0; color: Theme.cardHighlight }
+            GradientStop { position: 0.6; color: "transparent" }
+        }
+    }
 
     Column {
         anchors.fill: parent
@@ -32,7 +116,7 @@ Rectangle {
             width: parent.width
             Text {
                 text: card.bladeName.toUpperCase()
-                color: "#9AA6D6"
+                color: Theme.textSecondary
                 font.pixelSize: 11
                 font.bold: true
                 font.letterSpacing: 1.2
@@ -42,7 +126,7 @@ Rectangle {
                 id: badge
                 width: label.implicitWidth + 16; height: 20; radius: 10
                 color: Qt.rgba(card.statusColor.r, card.statusColor.g, card.statusColor.b, 0.2)
-                Behavior on color { ColorAnimation { duration: 400 } }
+                Behavior on color { ColorAnimation { duration: Theme.durationSlow; easing.type: Theme.easingOut } }
                 Text {
                     id: label
                     anchors.centerIn: parent
@@ -57,28 +141,21 @@ Rectangle {
         Text {
             text: card.shown.toFixed(1) + " \u00B0C"
             color: card.statusColor
+            font.family: Theme.fontDisplay
             font.pixelSize: 28
             font.bold: true
-            Behavior on color { ColorAnimation { duration: 400 } }
+            Behavior on color { ColorAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
         }
 
         Rectangle {                                         // level bar
-            width: parent.width; height: 6; radius: 3; color: "#26FFFFFF"
+            width: parent.width; height: 6; radius: 3; color: Theme.isDark ? "#26FFFFFF" : Theme.cardBorder
             Rectangle {
                 height: parent.height; radius: 3
                 width: parent.width * Math.min(1, Math.max(0, card.shown / card.maxScale))
                 color: card.statusColor
-                Behavior on color { ColorAnimation { duration: 400 } }
+                Behavior on color { ColorAnimation { duration: Theme.durationSlow; easing.type: Theme.easingOut } }
             }
         }
     }
-
-    SequentialAnimation on opacity {                        // gentle pulse in danger
-        running: card.isDanger
-        loops: Animation.Infinite
-        NumberAnimation { to: 0.65; duration: 450 }
-        NumberAnimation { to: 1.0; duration: 450 }
-    }
-    onIsDangerChanged: if (!isDanger) opacity = 1
 }
 

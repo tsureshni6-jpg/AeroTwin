@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Archivo:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Playfair+Display:ital,wght@1,600;1,700&display=swap"
     rel="stylesheet"
   />
   <style>
@@ -943,11 +943,71 @@
 
     /* ===== Intro and turbine screens ===== */
     .screen{position:fixed;inset:0;z-index:40;display:grid;place-content:center;justify-items:center;gap:22px;background:radial-gradient(circle,#24145C,#040717 70%);color:#fff;text-align:center;transition:opacity .6s;overflow:hidden}
-    .screen.out{opacity:0;pointer-events:none}
+    .screen.out{opacity:0;pointer-events:none;transition:opacity 300ms ease}
+    .screen::after{content:"";position:fixed;inset:0;background:#050819;opacity:0;pointer-events:none;transition:opacity 300ms ease}
+    .screen.fade-navy::after{opacity:1}
     .screen h2{margin:0;font:700 2.2rem var(--font-display);letter-spacing:.04em}
     .screen p{margin:0;color:#E8C879}
-    .intro-plane{width:min(380px,70vw);animation:pass 2.6s cubic-bezier(.3,.6,.7,.4) both}
-    @keyframes pass{from{transform:translate(-90vw,12vh) rotate(-6deg)}50%{transform:translate(0,0) rotate(-6deg)}to{transform:translate(95vw,-22vh) rotate(-14deg) scale(1.2)}}
+    .intro-tow{
+      display:flex;
+      align-items:center;
+      gap:0;
+      will-change:transform;
+      animation:towFly 3.2s cubic-bezier(.25,.55,.45,.95) both;
+    }
+    @keyframes towFly{
+      0%{transform:translate3d(-115vw,3vh,0) rotate(-1.5deg)}
+      42%{transform:translate3d(-2vw,-1vh,0) rotate(0deg)}
+      62%{transform:translate3d(6vw,-1.5vh,0) rotate(-0.5deg)}
+      100%{transform:translate3d(125vw,-6vh,0) rotate(-2.5deg)}
+    }
+    .tow-banner{
+      position:relative;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      padding:14px 44px 18px 38px;
+      background:linear-gradient(90deg,rgba(8,18,52,.22) 0%,rgba(14,28,74,.68) 18%,rgba(18,32,82,.78) 100%);
+      border-top:1px solid rgba(111,216,255,.42);
+      border-bottom:1px solid rgba(167,139,250,.42);
+      border-right:1.5px solid rgba(111,216,255,.65);
+      border-radius:4px 10px 10px 4px;
+      box-shadow:0 0 36px rgba(56,189,248,.22),inset 0 0 26px rgba(124,58,237,.16);
+      transform-origin:right center;
+      animation:bannerWave 1.15s ease-in-out infinite alternate;
+      clip-path:polygon(0 0,100% 0,100% 100%,0 100%,20px 50%);
+    }
+    @keyframes bannerWave{
+      0%{transform:perspective(600px) rotateY(-5deg) skewY(-1.2deg) translateY(-4px)}
+      50%{transform:perspective(600px) rotateY(4deg) skewY(1deg) translateY(3px)}
+      100%{transform:perspective(600px) rotateY(-3deg) skewY(-0.8deg) translateY(-2px)}
+    }
+    .aero-wordmark{
+      margin:0;
+      font-family:'Playfair Display','Georgia','Times New Roman',serif;
+      font-style:italic;
+      font-weight:700;
+      font-size:clamp(54px,8.2vw,116px);
+      line-height:1.05;
+      letter-spacing:.02em;
+      white-space:nowrap;
+      padding:0 .08em 0 .02em;
+      background:linear-gradient(95deg,#6FD8FF 0%,#38BDF8 34%,#A78BFA 72%,#7C3AED 100%);
+      -webkit-background-clip:text;
+      background-clip:text;
+      color:transparent;
+      filter:drop-shadow(0 0 18px rgba(56,189,248,.55)) drop-shadow(0 0 40px rgba(124,58,237,.45));
+    }
+    .tow-line{
+      width:clamp(54px,6vw,96px);
+      height:12px;
+      margin-right:-28px;
+      margin-left:-1px;
+      flex-shrink:0;
+      overflow:visible;
+      filter:drop-shadow(0 0 6px rgba(111,216,255,.85));
+    }
+    .intro-plane{width:min(360px,42vw);flex-shrink:0;filter:drop-shadow(0 0 10px #2AA8FF) drop-shadow(0 0 24px rgba(42,168,255,.45))}
     .turbine{width:min(280px,70vw);filter:drop-shadow(0 0 35px rgba(139,92,246,.7))}
     .rotor{transform-origin:100px 100px;animation:spin 3s cubic-bezier(.55,0,.8,.6) both}
     @keyframes spin{to{transform:rotate(1800deg)}}
@@ -962,7 +1022,6 @@
 
     .flight svg{filter:drop-shadow(0 0 5px #2AA8FF) drop-shadow(0 0 16px rgba(42,168,255,.55))}
     .turbine{width:min(330px,80vw);filter:drop-shadow(0 0 6px #2AA8FF) drop-shadow(0 0 30px rgba(42,168,255,.5))}
-    .intro-plane{width:min(560px,90vw);filter:drop-shadow(0 0 8px #2AA8FF)}
     .screen{background:linear-gradient(rgba(95,212,255,.08) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(95,212,255,.08) 1px,transparent 1px) 0 0/40px 40px,radial-gradient(circle,#0B2558,#030A1C 75%)}
     .screen p{color:#9BE7FF}
     .wave-line{width:240px;stroke-dasharray:420;animation:trace 2s linear infinite}
@@ -1026,7 +1085,15 @@
       <g fill="#E6FBFF"><circle cx="182" cy="90" r="1.3"/><circle cx="158" cy="94" r="1"/><circle cx="72" cy="92" r="1.3"/><circle cx="118" cy="112" r="1"/><circle cx="6" cy="77" r="1.5"/><circle cx="9" cy="14" r="1.5"/></g>
     </symbol>
   </svg>
-  <div class="screen" id="intro"><svg class="intro-plane" viewBox="0 0 220 160" overflow="visible"><use href="#plane"/></svg><h2>AeroTwin</h2></div>
+  <div class="screen" id="intro">
+    <div class="intro-tow">
+      <div class="tow-banner"><span class="aero-wordmark">AeroTwin</span></div>
+      <svg class="tow-line" viewBox="0 0 96 12" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 6 Q24 2, 48 6 T96 6" fill="none" stroke="#8FE3FF" stroke-width="1.6" stroke-linecap="round"/>
+      </svg>
+      <svg class="intro-plane" viewBox="0 0 220 160" overflow="visible"><use href="#plane"/></svg>
+    </div>
+  </div>
   <div class="sky" aria-hidden="true">
     <div class="stars"></div>
     <svg class="routes" viewBox="0 0 1200 700" preserveAspectRatio="none"><path d="M-20 560Q500 120 1220 260"/><path d="M-20 140Q650 620 1220 480"/></svg>
@@ -1832,7 +1899,7 @@
       const close = (el) => { el.classList.add('out'); setTimeout(() => el.remove(), 600); };
       const intro = document.getElementById('intro');
       const endIntro = () => { document.body.classList.remove('intro-on'); close(intro); };
-      if (calm()) { endIntro(); } else { intro.onclick = endIntro; setTimeout(endIntro, 2600); }
+      if (calm()) { endIntro(); } else { intro.onclick = endIntro; setTimeout(endIntro, 3200); }
       const ring = (r, extra = '') => `<circle cx="100" cy="100" r="${r}" fill="none" stroke="#6FD8FF" ${extra}/>`;
       const around = (count, shape) => Array.from({ length: count }, (_, i) =>
         `<g transform="rotate(${(i * 360) / count} 100 100)">${shape}</g>`).join('');
@@ -1881,14 +1948,19 @@
         document.activeElement.blur();
         const load = screen(`${engine}<p role="status">Starting engines…</p>`);
         if (!calm()) setTimeout(() => burst(load), 3000);
+        const wait = calm() ? 500 : 4500;
+        const fadeMs = calm() ? 0 : 300;
         setTimeout(() => {
-          if (window.bridge) { window.bridge.openDashboard(); return; } // inside the PySide6 app
-          if (NEXT_PAGE) { window.location.href = NEXT_PAGE; return; }
-          const home = screen('<h2>Welcome to AeroTwin</h2><p>You are signed in.</p><button type="button">Sign out</button>');
-          home.querySelector('button').onclick = () => window.location.reload();
-          home.querySelector('button').focus();
-          close(load);
-        }, calm() ? 500 : 4500);
+          load.classList.add('fade-navy');
+          setTimeout(() => {
+            if (window.bridge) { window.bridge.openDashboard(); return; } // inside the PySide6 app
+            if (NEXT_PAGE) { window.location.href = NEXT_PAGE; return; }
+            const home = screen('<h2>Welcome to AeroTwin</h2><p>You are signed in.</p><button type="button">Sign out</button>');
+            home.querySelector('button').onclick = () => window.location.reload();
+            home.querySelector('button').focus();
+            close(load);
+          }, fadeMs);
+        }, Math.max(0, wait - fadeMs));
       }
     })();
   </script>

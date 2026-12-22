@@ -181,7 +181,7 @@ ColumnLayout {
                                 ctx.lineTo(w - padR, yy)
                                 ctx.stroke()
 
-                                ctx.fillStyle = Theme.isDark ? "#6B7494" : "#64748B"
+                                ctx.fillStyle = Theme.textMuted
                                 ctx.fillText(yLabels[i], padL - 6, yy)
                             }
 
@@ -191,7 +191,7 @@ ColumnLayout {
                             ctx.textBaseline = "top"
                             for (var xi = 0; xi < 3; xi++) {
                                 var xx = padL + (xi / 2.0) * pw
-                                ctx.fillStyle = Theme.isDark ? "#6B7494" : "#64748B"
+                                ctx.fillStyle = Theme.textMuted
                                 ctx.fillText(xLabels[xi], xx, h - padB + 6)
                             }
 

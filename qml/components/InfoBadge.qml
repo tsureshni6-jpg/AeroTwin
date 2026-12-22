@@ -11,12 +11,27 @@ Item {
     implicitWidth: size
     implicitHeight: size
 
+    // Soft cyan glow on hover
+    Rectangle {
+        anchors.centerIn: parent
+        width: root.size + 8
+        height: root.size + 8
+        radius: width / 2
+        color: Theme.glowCyan
+        opacity: hoverHandler.hovered ? 0.75 : 0.0
+        Behavior on opacity { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easingOut } }
+    }
+
     Rectangle {
         anchors.fill: parent
         radius: width / 2
         color: "transparent"
         border.width: 1
         border.color: hoverHandler.hovered ? Theme.accentCyan : Theme.textMuted
+        scale: (hoverHandler.hovered && !Theme.reduceMotion) ? 1.12 : 1.0
+
+        Behavior on border.color { ColorAnimation { duration: Theme.durationFast; easing.type: Theme.easingOut } }
+        Behavior on scale { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easingOut } }
 
         Text {
             anchors.centerIn: parent
@@ -25,6 +40,7 @@ Item {
             font.family: Theme.fontSans
             font.pixelSize: 10
             font.weight: Font.DemiBold
+            Behavior on color { ColorAnimation { duration: Theme.durationFast; easing.type: Theme.easingOut } }
         }
     }
 

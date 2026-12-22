@@ -249,40 +249,110 @@ ScrollView {
 
         // Middle Row: 4 Metric Cards with Tooltips
         RowLayout {
+            id: metricsRow
             Layout.fillWidth: true
             spacing: 14
 
-            MetricCard {
+            // Subtle count-up/reveal helper for KPI cards when case changes
+            component AnimatedMetricCard: MetricCard {
+                id: amc
+                property string targetText: ""
+                property real _progress: 1.0
+                value: {
+                    if (Theme.reduceMotion || _progress >= 0.999) return targetText
+                    var m = targetText.match(/^(-?\d+(?:\.\d+)?)(.*)$/)
+                    if (!m) return targetText
+                    var num = parseFloat(m[1])
+                    var dec = (m[1].indexOf(".") !== -1) ? m[1].split(".")[1].length : 0
+                    return (num * _progress).toFixed(dec) + m[2]
+                }
+                onTargetTextChanged: {
+                    if (!Theme.reduceMotion) _countAnim.restart()
+                    else _progress = 1.0
+                }
+                NumberAnimation {
+                    id: _countAnim
+                    target: amc
+                    property: "_progress"
+                    from: 0.0
+                    to: 1.0
+                    duration: Theme.durationSlow
+                    easing.type: Theme.easingOut
+                }
+            }
+
+            AnimatedMetricCard {
                 title: "RMSE"
-                value: AppState.rmseValue
+                targetText: AppState.rmseValue
                 subtitle: "Pointwise u, v, p field"
                 tooltipText: "Root mean square error across predicted (u, v, p) fields."
             }
 
-            MetricCard {
+            AnimatedMetricCard {
                 title: "RELATIVE L2 ERROR"
-                value: AppState.relL2Value
+                targetText: AppState.relL2Value
                 subtitle: "||u - u*||₂ / ||u*||₂"
                 tooltipText: "Normalized L2 error comparing PINN velocity predictions u against benchmark reference u*."
             }
 
-            MetricCard {
+            AnimatedMetricCard {
                 title: "PHYSICS RESIDUAL"
-                value: AppState.residualValue
+                targetText: AppState.residualValue
                 subtitle: "Navier-Stokes PDE"
                 tooltipText: "Mean squared residual of incompressible continuity and momentum Navier-Stokes equations."
             }
 
-            MetricCard {
+            AnimatedMetricCard {
                 title: "BOUNDARY ERROR"
-                value: AppState.boundaryValue
+                targetText: AppState.boundaryValue
                 subtitle: "Dirichlet & no-slip"
                 tooltipText: "Root mean square boundary discrepancy across inlet, wall no-slip, and outlet conditions."
             }
         }
 
-        TempStrip {
+        Item {
             Layout.fillWidth: true
+            implicitHeight: liveStrip.implicitHeight
+
+            TempStrip {
+                id: liveStrip
+                anchors.left: parent.left
+                anchors.right: parent.right
+            }
+
+            // Pulsing live dot next to the LIVE BLADE TEMPERATURES heading
+            Row {
+                anchors.right: parent.right
+                anchors.top: parent.top
+                anchors.topMargin: 1
+                spacing: 6
+
+                Rectangle {
+                    width: 8
+                    height: 8
+                    radius: 4
+                    color: Theme.statusGreen
+                    anchors.verticalCenter: parent.verticalCenter
+                    opacity: Theme.reduceMotion ? 1.0 : 0.9
+
+                    SequentialAnimation on opacity {
+                        running: !Theme.reduceMotion && overviewPage.visible
+                        loops: Animation.Infinite
+                        NumberAnimation { to: 0.3; duration: 750; easing.type: Theme.easingOut }
+                        NumberAnimation { to: 1.0; duration: 750; easing.type: Theme.easingOut }
+                    }
+                }
+
+                Text {
+                    text: "LIVE"
+                    color: Theme.statusGreen
+                    font.family: Theme.fontSans
+                    font.pixelSize: Theme.typeCaption
+                    font.weight: Font.Bold
+                    font.letterSpacing: 1.1
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+            }
         }
 
         // Bottom Row: Limitations Card

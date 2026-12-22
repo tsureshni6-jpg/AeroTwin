@@ -1,7 +1,7 @@
 import sys
 from pathlib import Path
 
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtQml import QQmlApplicationEngine
 
 from bridge.prediction_bridge import PredictionBridge
@@ -10,6 +10,7 @@ from bridge.limits import load_limits
 
 def main():
     app = QGuiApplication(sys.argv)
+    app.setWindowIcon(QIcon(str(Path(__file__).parent / "assets" / "logo" / "aerotwin-mark-256.png")))
 
     engine = QQmlApplicationEngine()
 

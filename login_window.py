@@ -3,6 +3,7 @@ import threading
 from pathlib import Path
 
 from PySide6.QtCore import QObject, QUrl, Signal, Slot
+from PySide6.QtGui import QColor
 from PySide6.QtWebChannel import QWebChannel
 from PySide6.QtWebEngineWidgets import QWebEngineView
 from PySide6.QtWidgets import QMainWindow
@@ -86,8 +87,10 @@ class LoginWindow(QMainWindow):
         super().__init__()
         self.setWindowTitle("AeroTwin | Secure Login")
         self.resize(1280, 800)
+        self.setStyleSheet("background-color: #050819;")
 
         self.view = QWebEngineView()
+        self.view.page().setBackgroundColor(QColor("#050819"))
         self.setCentralWidget(self.view)
 
         self.bridge = Bridge()

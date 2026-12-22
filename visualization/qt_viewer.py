@@ -1,4 +1,4 @@
-﻿import os
+import os
 import sys
 from pathlib import Path
 
@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QLabel, QSlider, QPushButton
 )
 from .prediction_adapter import predict_temperature
+from .hotspot_detector import find_hotspot
 
 
 class ThermalBladeWidget(QWidget):
@@ -81,11 +82,29 @@ class ThermalBladeWidget(QWidget):
         self.blade.point_data["Temperature"][:] = values
         self.slider.setEnabled(source == "DEMO")
 
+        hotspot = find_hotspot(values)
+        position = self.blade.points[hotspot["index"]]
+
+        marker = pv.Sphere(
+            radius=self.blade.length * 0.018,
+            center=position
+        )
+
+        self.plotter.add_mesh(
+            marker,
+            color="white",
+            name="hotspot_marker",
+            reset_camera=False,
+            render=False
+        )
+
         self.stats.setText(
             f"Source: {source} | Time: {time}s | "
             f"Min: {values.min():.1f} C | "
             f"Max: {values.max():.1f} C | "
-            f"Average: {values.mean():.1f} C"
+            f"Average: {values.mean():.1f} C | "
+            f"Hotspots: {hotspot['count']} | "
+            f"Status: {hotspot['status']}"
         )
 
         self.plotter.render()

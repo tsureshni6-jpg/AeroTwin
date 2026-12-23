@@ -1,0 +1,26 @@
+{
+  "wake_word_enabled": true,
+  "mute_replies": false,
+  "mic_enabled": true,
+  "wake_phrases": [
+    "hey aero",
+    "hey arrow",
+    "hey aeroe",
+    "hey aero twin"
+  ],
+  "interrupt_phrases": [
+    "stop",
+    "cancel",
+    "hey aero"
+  ],
+  "exit_phrases": [
+    "goodbye",
+    "bye",
+    "thanks",
+    "thank you",
+    "stop"
+  ],
+  "silence_timeout_sec": 8.0,
+  "end_of_speech_sec": 1.6,
+  "speak_ignore_ms": 300
+}

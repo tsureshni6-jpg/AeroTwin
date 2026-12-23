@@ -1,9 +1,10 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Effects
 import QtQuick.Layouts
 import ".."
 
-Rectangle {
+Item {
     id: metricCard
 
     property string title: ""
@@ -12,78 +13,41 @@ Rectangle {
     property string tooltipText: ""
     property string statusText: ""    // e.g. "PASS"
     property var detailRows: []       // optional [{label, value}] instead of big value
+    property color lightGradStart: Theme.metricBlueStart
+    property color lightGradEnd: Theme.metricBlueEnd
+    property bool useLightGradient: false
 
     Layout.fillWidth: true
-    implicitHeight: 128
+    implicitHeight: Theme.metricCardHeight
 
-    radius: Theme.radiusCard
-    gradient: Gradient {
-        GradientStop { position: 0.0; color: Theme.cardSurfaceTop }
-        GradientStop { position: 1.0; color: Theme.cardSurfaceBottom }
-    }
-    border.width: 1
-    border.color: cardHover.hovered ? Theme.cardBorderHover : Theme.cardBorder
-
-    Behavior on border.color { ColorAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
-
-    // Hover lift (-2 px)
+    // Hover lift (-3 px) + subtle press feedback
+    scale: (cardTap.pressed && !Theme.reduceMotion) ? 0.985 : 1.0
+    Behavior on scale { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easingOut } }
     transform: Translate {
-        y: (cardHover.hovered && !Theme.reduceMotion) ? -2 : 0
+        y: (cardHover.hovered && !Theme.reduceMotion) ? -3 : 0
         Behavior on y { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
     }
 
-    // Soft growing shadow layer on hover
-    Rectangle {
-        z: -1
+    GlassPanel {
         anchors.fill: parent
-        anchors.topMargin: cardHover.hovered ? 8 : 3
-        anchors.bottomMargin: cardHover.hovered ? -8 : -3
-        anchors.leftMargin: cardHover.hovered ? -2 : 1
-        anchors.rightMargin: cardHover.hovered ? -2 : 1
-        radius: Theme.radiusCard + (cardHover.hovered ? 2 : 0)
-        color: cardHover.hovered ? Theme.shadowMedium : Theme.shadowSoft
-        opacity: cardHover.hovered ? 0.85 : 0.45
-
-        Behavior on anchors.topMargin { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
-        Behavior on anchors.bottomMargin { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
-        Behavior on opacity { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
-        Behavior on color { ColorAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
-    }
-
-    // 1 px inner translucent glass border + subtle border glow on hover
-    Rectangle {
-        anchors.fill: parent
-        anchors.margins: 1
-        radius: Math.max(0, Theme.radiusCard - 1)
-        color: "transparent"
-        border.width: 1
-        border.color: cardHover.hovered ? Theme.glowCyan : Theme.cardInnerBorder
-        Behavior on border.color { ColorAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
-    }
-
-    // Soft top-left glass light hairline
-    Rectangle {
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: Theme.radiusCard
-        anchors.rightMargin: Theme.radiusCard
-        height: 1
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: Theme.cardHighlight }
-            GradientStop { position: 0.6; color: "transparent" }
-        }
+        radius: Theme.radiusCardScaled
+        fillColor: cardHover.hovered ? Theme.glassFillElevated : Theme.glassFill
+        borderColor: cardHover.hovered ? (Theme.isDark ? Theme.accentPrimary : Theme.glassBorderHover) : Theme.glassBorder
+        shadowColor: cardHover.hovered ? Theme.glowCyan : Theme.glassShadow
+        hovered: cardHover.hovered
     }
 
     HoverHandler {
         id: cardHover
     }
+    TapHandler {
+        id: cardTap
+    }
 
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 16
-        spacing: 6
+        anchors.margins: Theme.cardPad
+        spacing: 4
 
         RowLayout {
             Layout.fillWidth: true
@@ -93,9 +57,9 @@ Rectangle {
                 text: metricCard.title
                 color: Theme.textMuted
                 font.family: Theme.fontSans
-                font.pixelSize: 10
-                font.weight: Font.DemiBold
-                font.letterSpacing: 1.2
+                font.pixelSize: Theme.typeLabel
+                font.weight: Theme.weightLabel
+                font.letterSpacing: Theme.spacingLabel
                 wrapMode: Text.WordWrap
                 Layout.fillWidth: true
             }
@@ -112,9 +76,9 @@ Rectangle {
                 height: 20
                 implicitWidth: passRow.implicitWidth + 12
                 radius: 5
-                color: Theme.statusGreenBg
+                color: Theme.statusNormalBg
                 border.width: 1
-                border.color: Theme.statusGreenBorder
+                border.color: Theme.statusNormalBorder
 
                 Row {
                     id: passRow
@@ -125,13 +89,13 @@ Rectangle {
                         width: 5
                         height: 5
                         radius: 2.5
-                        color: Theme.statusGreen
+                        color: Theme.statusNormal
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
                     Text {
                         text: metricCard.statusText
-                        color: Theme.statusGreen
+                        color: Theme.statusNormal
                         font.family: Theme.fontSans
                         font.pixelSize: 10
                         font.weight: Font.Bold
@@ -142,17 +106,68 @@ Rectangle {
 
         Item { Layout.fillHeight: true; visible: metricCard.detailRows.length === 0 }
 
-        // Primary numeric KPI mode
-        Text {
+        // Primary numeric KPI mode (JetBrains Mono in dark mode; vibrant gradient in light mode)
+        Item {
             visible: metricCard.detailRows.length === 0
-            text: metricCard.value
-            color: Theme.accentAmber
-            font.family: Theme.fontDisplay
-            font.pixelSize: 26
-            font.weight: Font.Bold
-            font.letterSpacing: -0.5
             Layout.fillWidth: true
-            elide: Text.ElideRight
+            implicitHeight: valueLabel.implicitHeight
+
+            Text {
+                id: valueLabel
+                anchors.left: parent.left
+                anchors.right: parent.right
+                text: metricCard.value
+                color: Theme.isDark ? Theme.accentAmber : metricCard.lightGradStart
+                font.family: Theme.isDark ? Theme.fontMono : Theme.fontSans
+                font.pixelSize: Theme.typeValue
+                font.weight: Theme.weightValue
+                font.letterSpacing: Theme.spacingValue
+                elide: Text.ElideRight
+                visible: Theme.isDark || !metricCard.useLightGradient
+            }
+
+            // Light-mode gradient text mask
+            Item {
+                visible: !Theme.isDark && metricCard.useLightGradient
+                width: Math.min(parent.width, gradValueMaskText.implicitWidth + 2)
+                height: gradValueMaskText.implicitHeight
+
+                Text {
+                    id: gradValueMaskText
+                    anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: metricCard.width - Theme.cardPad * 2
+                    text: metricCard.value
+                    color: Theme.onAccentText
+                    font.family: Theme.fontSans
+                    font.pixelSize: Theme.typeValue
+                    font.weight: Theme.weightValue
+                    font.letterSpacing: Theme.spacingValue
+                    elide: Text.ElideRight
+                    layer.enabled: !Theme.isDark && metricCard.useLightGradient
+                    visible: false
+                }
+
+                Rectangle {
+                    id: gradValueFill
+                    anchors.fill: parent
+                    visible: false
+                    gradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.0; color: metricCard.lightGradStart }
+                        GradientStop { position: 1.0; color: metricCard.lightGradEnd }
+                    }
+                }
+
+                MultiEffect {
+                    anchors.fill: parent
+                    source: gradValueFill
+                    maskEnabled: true
+                    maskSource: gradValueMaskText
+                    maskThresholdMin: 0.05
+                    maskSpreadAtMin: 0.15
+                }
+            }
         }
 
         Text {

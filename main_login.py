@@ -2,7 +2,8 @@
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QTimer, QUrl
+from PySide6.QtCore import Qt, QTimer, QUrl
+from PySide6.QtGui import QGuiApplication
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtWidgets import QApplication
 
@@ -11,6 +12,10 @@ from temperature_feed import TemperatureFeed, BLADES
 from bridge.prediction_bridge import PredictionBridge   # Task 7: prediction
 from bridge.limits import load_limits                   # Task 7: limits
 from bridge.alert_manager import AlertManager           # Task 8: alerts
+from bridge.user_profile import UserProfile
+from bridge.assistant_engine import AssistantEngine
+from bridge.voice_bridge import VoiceBridge
+from bridge.voice_assistant import VoiceAssistant
 
 # Task 9: Sureshni's monitoring backend. Set USE_BACKEND = False to use the demo feed.
 USE_BACKEND = True
@@ -30,7 +35,12 @@ class AeroTwinApp:
         self.feed = None
         self.prediction_bridge = None
         self.alert_manager = None
+        self.user_profile = None
+        self.assistant_engine = None
+        self.voice_bridge = None
+        self.voice_assistant = None
         self.dashboard = None
+        self._dashboard_shown = False   # guard: create dashboard only once per login
         self._login_closed = False
         self.login = LoginWindow()
         self.login.login_success.connect(self.show_dashboard)
@@ -40,6 +50,12 @@ class AeroTwinApp:
         if self._login_closed:
             return
         self._login_closed = True
+        if self.dashboard is not None:
+            try:
+                self.dashboard.frameSwapped.disconnect(self._close_login)
+            except Exception:
+                pass
+        self.login.hide()
         self.login.close()
 
     def _create_feed(self):
@@ -52,10 +68,18 @@ class AeroTwinApp:
         return TemperatureFeed(), False
 
     def show_dashboard(self, username):
+        if self._dashboard_shown:
+            return
+        self._dashboard_shown = True
         self.feed, using_backend = self._create_feed()
         print("Feed:", "backend (MonitoringFeed)" if using_backend else "demo (TemperatureFeed)")
         self.prediction_bridge = PredictionBridge()
         self.alert_manager = AlertManager(BLADES)
+        self.user_profile = UserProfile()
+        self.user_profile.load(username)
+        self.assistant_engine = AssistantEngine(self.feed, self.alert_manager)
+        self.voice_bridge = VoiceBridge()
+        self.voice_assistant = VoiceAssistant(self.assistant_engine)
 
         if using_backend and hasattr(self.feed, "backendAlert"):
             self.feed.backendAlert.connect(self.alert_manager.raiseFromBackend)
@@ -70,6 +94,10 @@ class AeroTwinApp:
         context.setContextProperty("predictionBridge", self.prediction_bridge)
         context.setContextProperty("alertManager", self.alert_manager)
         context.setContextProperty("limits", load_limits())
+        context.setContextProperty("userProfile", self.user_profile)
+        context.setContextProperty("assistantEngine", self.assistant_engine)
+        context.setContextProperty("voiceBridge", self.voice_bridge)
+        context.setContextProperty("voiceAssistant", self.voice_assistant)
 
         self.engine.load(QUrl.fromLocalFile(str(BASE / "qml" / "Main.qml")))
         roots = self.engine.rootObjects()
@@ -80,10 +108,18 @@ class AeroTwinApp:
         # keep the login window until the dashboard has drawn its first frame
         self.dashboard = roots[0]
         self.dashboard.frameSwapped.connect(self._close_login)
+        self.dashboard.showMaximized()
+        self.dashboard.raise_()
+        self.dashboard.requestActivate()
         QTimer.singleShot(2500, self._close_login)   # safety: never keep it forever
 
 
 if __name__ == "__main__":
+    # Exact logical sizing on scaled displays (e.g. 125% Windows scaling) for proper OS snapping
+    QGuiApplication.setHighDpiScaleFactorRoundingPolicy(
+        Qt.HighDpiScaleFactorRoundingPolicy.PassThrough
+    )
     app = QApplication(sys.argv)
     controller = AeroTwinApp()  # keep this variable so Python does not delete it
+    app.aboutToQuit.connect(lambda: controller.voice_assistant.shutdown() if controller.voice_assistant else None)
     sys.exit(app.exec())

@@ -34,9 +34,12 @@ class Bridge(QObject):
     def __init__(self):
         super().__init__()
         self._user = None      # set only after a correct password or Windows Hello
+        self._dashboard_opened = False  # guard: emit login_ok only once per login
 
     @Slot(str, str, result=str)
     def checkLogin(self, username, password):
+        if self._dashboard_opened:
+            return "ok"
         result = auth.check_login(username, password)
         self._user = username.strip().lower() if result == "ok" else None
         return result
@@ -47,8 +50,10 @@ class Bridge(QObject):
 
     @Slot()
     def openDashboard(self):
-        if self._user:  # ignored unless a login really succeeded
-            self.login_ok.emit(self._user)
+        if self._dashboard_opened or not self._user:
+            return
+        self._dashboard_opened = True
+        self.login_ok.emit(self._user)
 
     # ----- Windows Hello -----
     @Slot(result=str)
@@ -86,7 +91,8 @@ class LoginWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("AeroTwin | Secure Login")
-        self.resize(1280, 800)
+        self.setMinimumSize(640, 480)
+        self._pre_hello_state = None
         self.setStyleSheet("background-color: #050819;")
 
         self.view = QWebEngineView()
@@ -103,9 +109,16 @@ class LoginWindow(QMainWindow):
         self.view.load(QUrl.fromLocalFile(str(LOGIN_PAGE)))
 
     def on_hello_busy(self, busy):
+        # Never re-show the login window once dashboard handover has started
+        if self.bridge._dashboard_opened:
+            return
         if busy:
+            self._pre_hello_state = self.windowState()
             self.showMinimized()   # otherwise the Windows Hello window opens behind this one
         else:
-            self.showMaximized()
+            if self._pre_hello_state is not None:
+                self.setWindowState(self._pre_hello_state)
+            else:
+                self.showNormal()
             self.raise_()
             self.activateWindow()

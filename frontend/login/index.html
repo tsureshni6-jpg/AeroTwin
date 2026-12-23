@@ -942,7 +942,7 @@
     @keyframes dash{to{stroke-dashoffset:-48}}
 
     /* ===== Intro and turbine screens ===== */
-    .screen{position:fixed;inset:0;z-index:40;display:grid;place-content:center;justify-items:center;gap:22px;background:radial-gradient(circle,#24145C,#040717 70%);color:#fff;text-align:center;transition:opacity .6s;overflow:hidden}
+    .screen{position:fixed;inset:0;z-index:40;display:grid;place-content:center;justify-items:center;gap:22px;background:radial-gradient(circle,#24145C,#040717 70%);color:#fff;text-align:center;transition:opacity .6s;overflow:hidden;transform:translateZ(0);backface-visibility:hidden}
     .screen.out{opacity:0;pointer-events:none;transition:opacity 300ms ease}
     .screen::after{content:"";position:fixed;inset:0;background:#050819;opacity:0;pointer-events:none;transition:opacity 300ms ease}
     .screen.fade-navy::after{opacity:1}
@@ -1009,7 +1009,7 @@
     }
     .intro-plane{width:min(360px,42vw);flex-shrink:0;filter:drop-shadow(0 0 10px #2AA8FF) drop-shadow(0 0 24px rgba(42,168,255,.45))}
     .turbine{width:min(280px,70vw);filter:drop-shadow(0 0 35px rgba(139,92,246,.7))}
-    .rotor{transform-origin:100px 100px;animation:spin 3s cubic-bezier(.55,0,.8,.6) both}
+    .rotor{transform-origin:100px 100px;will-change:transform;animation:spin 3s cubic-bezier(.55,0,.8,.6) both}
     @keyframes spin{to{transform:rotate(1800deg)}}
     .screen button{padding:12px 28px;border-radius:10px;border:1px solid #D6AF5C;background:rgba(255,255,255,.1);color:#fff;font:600 1rem var(--font-sans);cursor:pointer}
 
@@ -1700,6 +1700,7 @@
 
       signinForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (takeoffStarted) return;
         clearBanner(signinStatus);
         const inputs = [...signinForm.querySelectorAll('input:not([type=checkbox])')];
         const results = inputs.map(validateField);
@@ -1944,8 +1945,12 @@
           ], { duration: 900 + Math.random() * 800, easing: 'cubic-bezier(.15,.7,.3,1)', fill: 'forwards' });
         }
       }
+      let takeoffStarted = false;
+      let dashboardRequested = false;
       function takeOff() {
-        document.activeElement.blur();
+        if (takeoffStarted) return;
+        takeoffStarted = true;
+        document.activeElement?.blur();
         const load = screen(`${engine}<p role="status">Starting engines…</p>`);
         if (!calm()) setTimeout(() => burst(load), 3000);
         const wait = calm() ? 500 : 4500;
@@ -1953,7 +1958,13 @@
         setTimeout(() => {
           load.classList.add('fade-navy');
           setTimeout(() => {
-            if (window.bridge) { window.bridge.openDashboard(); return; } // inside the PySide6 app
+            if (window.bridge) {
+              if (!dashboardRequested) {
+                dashboardRequested = true;
+                window.bridge.openDashboard();
+              }
+              return;
+            } // inside the PySide6 app
             if (NEXT_PAGE) { window.location.href = NEXT_PAGE; return; }
             const home = screen('<h2>Welcome to AeroTwin</h2><p>You are signed in.</p><button type="button">Sign out</button>');
             home.querySelector('button').onclick = () => window.location.reload();

@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtGraphs
 import ".."
+import "../components"
 
 Item {
     id: page
@@ -14,10 +15,10 @@ Item {
     property real latest: 0
     property real shownLatest: latest
     Behavior on shownLatest { NumberAnimation { duration: Theme.durationSlow; easing.type: Theme.easingOut } }
-    readonly property color dangerColor: Theme.isDark ? "#FF4D6D" : "#B91C1C"
-    readonly property color warnColor: Theme.isDark ? "#FFC247" : "#B45309"
-    readonly property color normalColor: Theme.isDark ? "#22D39B" : Theme.statusGreen
-    readonly property color seriesColor: Theme.isDark ? "#6FD8FF" : Theme.accentCyan
+    readonly property color dangerColor: Theme.statusCritical
+    readonly property color warnColor: Theme.statusWarning
+    readonly property color normalColor: Theme.statusNormal
+    readonly property color seriesColor: Theme.accentPrimary
     readonly property color statusColor:
         latest >= danger ? dangerColor : (latest >= warn ? warnColor : normalColor)
 
@@ -74,8 +75,10 @@ Item {
                     text: "Live Monitoring"
                     color: Theme.textPrimary
                     font.family: Theme.fontDisplay
-                    font.pixelSize: 30
-                    font.bold: true
+                    font.pixelSize: Theme.typeDisplay
+                    font.weight: Theme.weightDisplay
+                    font.italic: true
+                    font.letterSpacing: Theme.spacingDisplay
                 }
                 Rectangle {
                     width: 10
@@ -119,21 +122,47 @@ Item {
         RowLayout {
             Layout.fillWidth: true
             spacing: 14
-            Rectangle {
+            Item {
                 Layout.preferredWidth: 220
                 implicitHeight: 90
-                radius: 14
-                color: Theme.isDark ? "#14FFFFFF" : Theme.cardBg
-                border.color: page.statusColor
+
+                GlassPanel {
+                    anchors.fill: parent
+                    radius: 20
+                    borderColor: page.statusColor
+                    shadowColor: page.latest >= page.danger ? Theme.statusCriticalGlow
+                        : (page.latest >= page.warn ? Theme.statusWarningGlow : Theme.statusNormalGlow)
+                }
+
+                // Pulsing critical halo when live reading exceeds danger limit
+                Rectangle {
+                    z: -1
+                    anchors.fill: parent
+                    anchors.margins: -4
+                    radius: 24
+                    color: "transparent"
+                    border.width: 2
+                    border.color: Theme.statusCriticalGlow
+                    visible: page.latest >= page.danger
+                    opacity: Theme.reduceMotion ? 0.85 : 0.4
+
+                    SequentialAnimation on opacity {
+                        running: page.latest >= page.danger && !Theme.reduceMotion && page.visible
+                        loops: Animation.Infinite
+                        NumberAnimation { to: 1.0; duration: 650; easing.type: Easing.InOutSine }
+                        NumberAnimation { to: 0.25; duration: 650; easing.type: Easing.InOutSine }
+                    }
+                }
 
                 Column {
                     anchors.centerIn: parent
                     Text {
                         text: page.shownLatest.toFixed(1) + " \u00B0C"
                         color: page.statusColor
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: 30
-                        font.bold: true
+                        font.family: Theme.fontMono
+                        font.pixelSize: Theme.typeValue
+                        font.weight: Theme.weightValue
+                        font.letterSpacing: Theme.spacingValue
                     }
                     Text {
                         text: page.latest >= page.danger ? "DANGER"
@@ -152,12 +181,14 @@ Item {
                 font.pixelSize: 12
             }
         }
-        Rectangle {
+        Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: 18
-            color: Theme.isDark ? "#0DFFFFFF" : Theme.cardBg
-            border.color: Theme.isDark ? "#26FFFFFF" : Theme.cardBorder
+
+            GlassPanel {
+                anchors.fill: parent
+                radius: Theme.isDark ? 22 : Theme.radiusCardScaled
+            }
 
             GraphsView {
                 anchors.fill: parent
@@ -179,8 +210,8 @@ Item {
                 theme: GraphsTheme {
                     colorScheme: Theme.isDark ? GraphsTheme.ColorScheme.Dark : GraphsTheme.ColorScheme.Light
                     seriesColors: [page.seriesColor, page.warnColor, page.dangerColor]
-                    grid.mainColor: Theme.isDark ? "#33FFFFFF" : Theme.cardBorder
-                    grid.subColor: Theme.isDark ? "#14FFFFFF" : Theme.cardBgInner
+                    grid.mainColor: Theme.isDark ? "#33FFFFFF" : Theme.chartGridLight
+                    grid.subColor: Theme.isDark ? "#14FFFFFF" : Theme.chartSubGridLight
                     axisX.labelTextColor: Theme.textSecondary
                     axisY.labelTextColor: Theme.textSecondary
                 }

@@ -23,6 +23,7 @@ QtObject {
     property string voiceGender: "Female"
     property real voiceSpeed: 1.0
     property bool assistantSpeaking: true
+    property bool welcomeShown: false
 
     readonly property bool isCylinder: selectedCase === "Cylinder"
 

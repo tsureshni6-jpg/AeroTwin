@@ -8,45 +8,162 @@ RowLayout {
     id: assistantPage
     spacing: 16
 
+    readonly property bool hasEngine: (typeof assistantEngine !== "undefined" && assistantEngine !== null)
+    readonly property bool hasVoice: (typeof voiceBridge !== "undefined" && voiceBridge !== null)
+    readonly property bool hasAero: (typeof voiceAssistant !== "undefined" && voiceAssistant !== null)
     property var extraMessages: []
+    property bool isTyping: false
+    property string _pendingReply: ""
+    property string voiceMessage: ""
+    property bool voiceMessageIsError: false
+    property string aeroState: hasAero ? voiceAssistant.state : "OFF"
+    property string aeroHeard: ""
+    property string aeroAnswer: ""
+
+    function scrollToBottom() {
+        var flick = chatScroll.contentItem
+        if (flick && flick.contentHeight > flick.height) {
+            flick.contentY = flick.contentHeight - flick.height
+        }
+    }
 
     function sendPrompt(txt) {
         var trimmed = txt.trim()
         if (trimmed.length === 0) return
 
-        var reply = ""
-        if (trimmed.toLowerCase().indexOf("l2") !== -1) {
-            reply = "Relative L2 error measures ||u - u*||₂ / ||u*||₂ across the entire domain. For "
-                + (AppState.isCylinder ? "Cylinder Re = 100" : "Kovasznay Re = 40")
-                + ", the current surrogate achieves " + AppState.relL2Value + ", well within the 2.0% validation tolerance."
-        } else if (trimmed.toLowerCase().indexOf("reliable") !== -1) {
-            reply = "Yes — all verification gates pass: RMSE is " + AppState.rmseValue
-                + ", PDE residual is " + AppState.residualValue
-                + ", and boundary discrepancy is " + AppState.boundaryValue
-                + ". Predictions remain reliable inside the trained collocation bounds."
-        } else {
-            reply = "The active " + (AppState.isCylinder ? "Cylinder" : "Kovasznay")
-                + " error plot highlights peak discrepancy near steep velocity gradients ("
-                + (AppState.isCylinder ? "boundary layer r = 0.05 m" : "inlet channel x = -0.50")
-                + "), while interior divergence stays below 1e-4."
-        }
-
+        voiceMessage = ""
         var next = extraMessages.slice()
-        next.push({ user: trimmed, assistant: reply })
+        next.push({ user: trimmed, assistant: "" })
         extraMessages = next
         promptField.text = ""
-        AppState.assistantSpeaking = true
+        isTyping = true
+        AppState.assistantSpeaking = false
+        scrollTimer.restart()
+
+        if (hasEngine) {
+            assistantEngine.ask(trimmed)
+        } else {
+            _pendingReply = "The assistant backend isn't connected yet. Launch AeroTwin with main_login.py to query live telemetry and the knowledge base."
+            typingTimer.restart()
+        }
+    }
+
+    Connections {
+        target: assistantPage.hasEngine ? assistantEngine : null
+        function onAnswerReady(text) {
+            assistantPage._pendingReply = text
+            typingTimer.restart()
+        }
+    }
+
+    Connections {
+        target: assistantPage.hasAero ? voiceAssistant : null
+        function onStateChanged(st) {
+            assistantPage.aeroState = st
+            AppState.assistantSpeaking = (st === "SPEAKING" || st === "GREETING")
+        }
+        function onHeardText(txt) {
+            assistantPage.aeroHeard = txt
+            assistantPage.voiceMessage = ""
+            var next = assistantPage.extraMessages.slice()
+            next.push({ user: txt, assistant: "" })
+            assistantPage.extraMessages = next
+            assistantPage.isTyping = true
+            scrollTimer.restart()
+        }
+        function onAnswerText(txt) {
+            assistantPage.aeroAnswer = txt
+            var next = assistantPage.extraMessages.slice()
+            if (next.length > 0 && next[next.length - 1].assistant === "") {
+                next[next.length - 1] = { user: next[next.length - 1].user, assistant: txt }
+            } else {
+                next.push({ user: "Hey Aero", assistant: txt })
+            }
+            assistantPage.extraMessages = next
+            assistantPage.isTyping = false
+            scrollTimer.restart()
+        }
+        function onErrorMessage(msg) {
+            assistantPage.voiceMessageIsError = true
+            assistantPage.voiceMessage = msg
+            voiceMsgTimer.restart()
+        }
+    }
+
+    Connections {
+        target: assistantPage.hasVoice ? voiceBridge : null
+        function onSpeakingChanged(isSpeaking) {
+            AppState.assistantSpeaking = isSpeaking
+        }
+        function onTranscriptReady(text) {
+            promptField.text = text
+            assistantPage.sendPrompt(text)
+        }
+        function onVoiceError(message) {
+            assistantPage.voiceMessageIsError = true
+            assistantPage.voiceMessage = message
+            voiceMsgTimer.restart()
+        }
+        function onStatusChanged(text) {
+            if (text && text.length > 0) {
+                assistantPage.voiceMessageIsError = false
+                assistantPage.voiceMessage = text
+            } else if (!assistantPage.voiceMessageIsError) {
+                assistantPage.voiceMessage = ""
+            }
+        }
+    }
+
+    Timer {
+        id: voiceMsgTimer
+        interval: 6000
+        repeat: false
+        onTriggered: {
+            if (assistantPage.voiceMessageIsError)
+                assistantPage.voiceMessage = ""
+        }
+    }
+
+    Timer {
+        id: typingTimer
+        interval: Theme.reduceMotion ? 50 : 380
+        repeat: false
+        onTriggered: {
+            var reply = assistantPage._pendingReply
+            var next = assistantPage.extraMessages.slice()
+            if (next.length > 0) {
+                next[next.length - 1] = {
+                    user: next[next.length - 1].user,
+                    assistant: reply
+                }
+                assistantPage.extraMessages = next
+            }
+            assistantPage.isTyping = false
+            assistantPage._pendingReply = ""
+            scrollTimer.restart()
+            if (AppState.voiceOn && assistantPage.hasVoice && reply.length > 0) {
+                voiceBridge.speak(reply, AppState.voiceSpeed, AppState.voiceGender)
+            }
+        }
+    }
+
+    Timer {
+        id: scrollTimer
+        interval: 40
+        repeat: false
+        onTriggered: assistantPage.scrollToBottom()
     }
 
     // LEFT: CHAT RESEARCH ASSISTANT CARD
-    Rectangle {
+    Item {
         Layout.fillWidth: true
         Layout.preferredWidth: 67
         Layout.fillHeight: true
-        radius: 12
-        color: Theme.cardBg
-        border.width: 1
-        border.color: Theme.cardBorder
+
+        GlassPanel {
+            anchors.fill: parent
+            radius: 20
+        }
 
         ColumnLayout {
             anchors.fill: parent
@@ -248,8 +365,8 @@ RowLayout {
                                     font.family: Theme.fontSans
                                     font.pixelSize: 13
                                     text: AppState.isCylinder
-                                        ? "<span style='background-color:" + (Theme.isDark ? "#233558" : "#BFDBFE") + ";'>Around the cylinder wall (r = 0.05 m), the fluid velocity drops sharply to zero due to the no-slip boundary condition, creating a thin boundary layer with steep gradients.</span> Immediately behind the cylinder, alternating vortices shed into the wake—this rapid spatial variation is harder for a smooth neural network to resolve without denser collocation points near the surface."
-                                        : "<span style='background-color:" + (Theme.isDark ? "#233558" : "#BFDBFE") + ";'>Near the channel inlet (x = -0.50), the exponential Kovasznay profile exhibits its steepest spatial curvature across y.</span> Downstream toward the outlet, velocity gradients decay exponentially at rate λ, allowing the tanh PINN to fit the smooth laminar profile within 0.38% relative L2 error."
+                                        ? "<span style='background-color:" + (Theme.isDark ? Theme.highlightChipBgDark : Theme.highlightChipBgLight) + ";'>Around the cylinder wall (r = 0.05 m), the fluid velocity drops sharply to zero due to the no-slip boundary condition, creating a thin boundary layer with steep gradients.</span> Immediately behind the cylinder, alternating vortices shed into the wake—this rapid spatial variation is harder for a smooth neural network to resolve without denser collocation points near the surface."
+                                        : "<span style='background-color:" + (Theme.isDark ? Theme.highlightChipBgDark : Theme.highlightChipBgLight) + ";'>Near the channel inlet (x = -0.50), the exponential Kovasznay profile exhibits its steepest spatial curvature across y.</span> Downstream toward the outlet, velocity gradients decay exponentially at rate λ, allowing the tanh PINN to fit the smooth laminar profile within 0.38% relative L2 error."
                                 }
 
                                 // Embedded Linked Validation Plot Sub-card
@@ -257,9 +374,9 @@ RowLayout {
                                     Layout.fillWidth: true
                                     Layout.preferredHeight: 82
                                     radius: 10
-                                    color: Theme.cardBg
+                                    color: Theme.glassFillInner
                                     border.width: 1
-                                    border.color: linkHover.containsMouse ? Theme.accentCyan : Theme.cardBorder
+                                    border.color: linkHover.containsMouse ? Theme.accentCyan : Theme.glassBorder
 
                                     RowLayout {
                                         anchors.fill: parent
@@ -350,13 +467,14 @@ RowLayout {
                             }
 
                             Rectangle {
+                                visible: modelData.assistant.length > 0
                                 Layout.fillWidth: true
                                 Layout.leftMargin: 38
                                 implicitHeight: aTxt.implicitHeight + 24
                                 radius: 12
-                                color: Theme.cardBgInner
+                                color: Theme.glassFillInner
                                 border.width: 1
-                                border.color: Theme.cardBorder
+                                border.color: Theme.glassBorder
 
                                 Text {
                                     id: aTxt
@@ -370,8 +488,70 @@ RowLayout {
                                     wrapMode: Text.WordWrap
                                 }
                             }
+
+                            // Animated typing indicator while waiting for assistantEngine
+                            Rectangle {
+                                visible: modelData.assistant.length === 0 && assistantPage.isTyping && index === assistantPage.extraMessages.length - 1
+                                Layout.leftMargin: 38
+                                implicitWidth: typingRow.implicitWidth + 24
+                                implicitHeight: 34
+                                radius: 12
+                                color: Theme.glassFillInner
+                                border.width: 1
+                                border.color: Theme.glassBorder
+
+                                Row {
+                                    id: typingRow
+                                    anchors.centerIn: parent
+                                    spacing: 6
+
+                                    Repeater {
+                                        model: 3
+                                        delegate: Rectangle {
+                                            required property int index
+                                            width: 7
+                                            height: 7
+                                            radius: 3.5
+                                            color: Theme.accentPrimary
+                                            opacity: Theme.reduceMotion ? 0.85 : 0.35
+
+                                            SequentialAnimation on opacity {
+                                                running: assistantPage.isTyping && !Theme.reduceMotion
+                                                loops: Animation.Infinite
+                                                PauseAnimation { duration: index * 140 }
+                                                NumberAnimation { to: 1.0; duration: 280; easing.type: Easing.InOutSine }
+                                                NumberAnimation { to: 0.3; duration: 280; easing.type: Easing.InOutSine }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
                     }
+                }
+            }
+
+            // Friendly voice status / error banner (no microphone, missing model, listening, etc.)
+            Rectangle {
+                visible: assistantPage.voiceMessage.length > 0
+                Layout.fillWidth: true
+                implicitHeight: voiceBannerTxt.implicitHeight + 14
+                radius: 10
+                color: assistantPage.voiceMessageIsError ? Theme.statusWarningBg : Theme.statusNormalBg
+                border.width: 1
+                border.color: assistantPage.voiceMessageIsError ? Theme.statusWarningBorder : Theme.statusNormalBorder
+
+                Text {
+                    id: voiceBannerTxt
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    verticalAlignment: Text.AlignVCenter
+                    text: assistantPage.voiceMessage
+                    color: assistantPage.voiceMessageIsError ? Theme.statusWarning : Theme.statusNormal
+                    font.family: Theme.fontSans
+                    font.pixelSize: 12
+                    wrapMode: Text.WordWrap
                 }
             }
 
@@ -382,18 +562,114 @@ RowLayout {
                 radius: 23
                 color: Theme.inputBg
                 border.width: 1
-                border.color: promptField.activeFocus ? Theme.accentPurple : Theme.inputBorder
+                border.color: (assistantPage.hasVoice && voiceBridge.listening)
+                    ? Theme.statusCritical
+                    : (promptField.activeFocus ? Theme.accentPrimary : Theme.inputBorder)
 
                 RowLayout {
                     anchors.fill: parent
-                    anchors.leftMargin: 14
+                    anchors.leftMargin: 6
                     anchors.rightMargin: 6
                     spacing: 10
 
-                    Text {
-                        text: "🎙"
-                        color: Theme.textSecondary
-                        font.pixelSize: 14
+                    // Microphone Button with animated pulsing ring while listening
+                    Item {
+                        id: micWrap
+                        Layout.preferredWidth: 34
+                        Layout.preferredHeight: 34
+                        readonly property bool isListening: assistantPage.hasVoice && voiceBridge.listening
+
+                        // Animated pulsing ring while listening (respects Theme.reduceMotion)
+                        Rectangle {
+                            id: micPulseRing
+                            anchors.centerIn: parent
+                            width: 34
+                            height: 34
+                            radius: 17
+                            color: "transparent"
+                            border.width: 2
+                            border.color: Theme.statusCritical
+                            visible: micWrap.isListening
+                            scale: Theme.reduceMotion ? 1.15 : 1.0
+                            opacity: Theme.reduceMotion ? 0.85 : 0.9
+
+                            ParallelAnimation {
+                                running: micWrap.isListening && !Theme.reduceMotion
+                                loops: Animation.Infinite
+                                NumberAnimation { target: micPulseRing; property: "scale"; from: 1.0; to: 1.5; duration: 900; easing.type: Easing.OutCubic }
+                                NumberAnimation { target: micPulseRing; property: "opacity"; from: 0.9; to: 0.0; duration: 900; easing.type: Easing.OutCubic }
+                            }
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 17
+                            color: micWrap.isListening
+                                ? Theme.statusCritical
+                                : (micMouse.containsMouse ? Theme.glassFillElevated : Theme.glassFillInner)
+                            border.width: 1
+                            border.color: micWrap.isListening
+                                ? Theme.statusCritical
+                                : (micMouse.containsMouse ? Theme.accentPrimary : Theme.glassBorder)
+                            scale: (micMouse.pressed && !Theme.reduceMotion) ? 0.92 : 1.0
+                            Behavior on scale { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easingOut } }
+                            Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+
+                            Canvas {
+                                anchors.centerIn: parent
+                                width: 16
+                                height: 16
+                                property bool lit: micWrap.isListening
+                                property bool dark: Theme.isDark
+                                onLitChanged: requestPaint()
+                                onDarkChanged: requestPaint()
+                                Component.onCompleted: requestPaint()
+                                onPaint: {
+                                    var ctx = getContext("2d")
+                                    ctx.reset()
+                                    var col = lit ? "#FFFFFF" : Theme.textSecondary
+                                    ctx.strokeStyle = col
+                                    ctx.fillStyle = col
+                                    ctx.lineWidth = 1.5
+                                    ctx.lineCap = "round"
+                                    // Mic capsule
+                                    ctx.beginPath()
+                                    ctx.roundedRect(5.8, 2, 4.4, 7.6, 2.2, 2.2)
+                                    ctx.stroke()
+                                    // Cradle arc
+                                    ctx.beginPath()
+                                    ctx.arc(8, 7.6, 4.3, 0, Math.PI, false)
+                                    ctx.stroke()
+                                    // Stand
+                                    ctx.beginPath()
+                                    ctx.moveTo(8, 11.9)
+                                    ctx.lineTo(8, 14.2)
+                                    ctx.moveTo(5.6, 14.2)
+                                    ctx.lineTo(10.4, 14.2)
+                                    ctx.stroke()
+                                }
+                            }
+
+                            MouseArea {
+                                id: micMouse
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (assistantPage.hasVoice) {
+                                        voiceBridge.toggleListening()
+                                    } else {
+                                        assistantPage.voiceMessageIsError = true
+                                        assistantPage.voiceMessage = "Voice backend unavailable. Launch AeroTwin with main_login.py."
+                                        voiceMsgTimer.restart()
+                                    }
+                                }
+                            }
+
+                            ToolTip.visible: micMouse.containsMouse
+                            ToolTip.delay: 250
+                            ToolTip.text: parent.isListening ? "Stop listening" : "Speak a question (offline Vosk)"
+                        }
                     }
 
                     Item {
@@ -448,25 +724,36 @@ RowLayout {
                 }
             }
 
-            // Quick Suggestion Chips
-            RowLayout {
+            // Quick Suggestion Chips (wraps cleanly at any window width)
+            Flow {
                 Layout.fillWidth: true
                 spacing: 8
 
                 Repeater {
-                    model: ["Explain this plot", "What does L2 error mean?", "Is the model reliable?"]
+                    model: [
+                        "Hottest blade?",
+                        "Coolest blade?",
+                        "Any alerts?",
+                        "System status?",
+                        "What is Prediction?",
+                        "What is a PINN?"
+                    ]
                     delegate: Rectangle {
+                        id: chipItem
+                        required property string modelData
                         height: 28
-                        implicitWidth: chipTxt.implicitWidth + 22
+                        width: chipTxt.implicitWidth + 22
                         radius: 14
-                        color: chipMouse.containsMouse ? Theme.cardBgElevated : Theme.cardBgInner
+                        color: chipMouse.containsMouse ? Theme.glassFillElevated : Theme.glassFillInner
                         border.width: 1
-                        border.color: chipMouse.containsMouse ? Theme.accentPurple : Theme.cardBorder
+                        border.color: chipMouse.containsMouse ? Theme.accentPrimary : Theme.glassBorder
+                        scale: (chipMouse.pressed && !Theme.reduceMotion) ? 0.95 : 1.0
+                        Behavior on scale { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easingOut } }
 
                         Text {
                             id: chipTxt
                             anchors.centerIn: parent
-                            text: modelData
+                            text: chipItem.modelData
                             color: Theme.textSecondary
                             font.family: Theme.fontSans
                             font.pixelSize: 12
@@ -477,33 +764,157 @@ RowLayout {
                             anchors.fill: parent
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: assistantPage.sendPrompt(modelData)
+                            onClicked: assistantPage.sendPrompt(chipItem.modelData)
                         }
                     }
                 }
-
-                Item { Layout.fillWidth: true }
             }
         }
     }
 
-    // RIGHT: CONTEXT CARD
+    // RIGHT: AERO VOICE ORB + CONTROLS + CONTEXT
     StatCard {
         Layout.preferredWidth: 285
         Layout.minimumWidth: 245
         Layout.fillHeight: true
-        title: "CONTEXT"
-        tooltipText: "Live synchronized validation context attached to your assistant session."
-        rightLabel: "LIVE SYNC"
+        title: "AERO VOICE & CONTEXT"
+        tooltipText: "Hands-free Aero voice orb, wake-word controls, and synchronized validation context."
+        rightLabel: assistantPage.aeroState === "OFF" ? "IDLE" : "ACTIVE"
 
         bodyContent: ColumnLayout {
             anchors.fill: parent
-            spacing: 14
+            spacing: 10
+
+            // Voice Orb Card
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: orbCol.implicitHeight + 20
+                radius: 14
+                color: Theme.glassFillInner
+                border.width: 1
+                border.color: Theme.glassBorder
+
+                ColumnLayout {
+                    id: orbCol
+                    anchors.fill: parent
+                    anchors.margins: 10
+                    spacing: 6
+
+                    VoiceOrb {
+                        Layout.alignment: Qt.AlignHCenter
+                        assistantState: assistantPage.aeroState
+                        orbSize: 82
+                        onClicked: {
+                            if (!assistantPage.hasAero) return
+                            if (assistantPage.aeroState === "SPEAKING" || assistantPage.aeroState === "GREETING") {
+                                voiceAssistant.stop()
+                            } else if (assistantPage.aeroState === "OFF") {
+                                voiceAssistant.syncVoicePrefs(AppState.voiceOn, AppState.voiceSpeed, AppState.voiceGender)
+                                voiceAssistant.start()
+                            } else {
+                                voiceAssistant.stop()
+                            }
+                        }
+                    }
+
+                    // Live transcript of what user said
+                    Text {
+                        visible: assistantPage.aeroHeard.length > 0
+                        Layout.fillWidth: true
+                        text: "You: \"" + assistantPage.aeroHeard + "\""
+                        color: Theme.textPrimary
+                        font.family: Theme.fontSans
+                        font.pixelSize: 11
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+
+                    // Latest spoken answer preview
+                    Text {
+                        visible: assistantPage.aeroAnswer.length > 0
+                        Layout.fillWidth: true
+                        text: assistantPage.aeroAnswer
+                        color: Theme.textSecondary
+                        font.family: Theme.fontSans
+                        font.pixelSize: 11
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        elide: Text.ElideRight
+                        horizontalAlignment: Text.AlignHCenter
+                    }
+
+                    // Compact voice controls row (Wake / Mute / Mic / STOP)
+                    GridLayout {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 2
+                        columns: 2
+                        columnSpacing: 6
+                        rowSpacing: 6
+
+                        component MiniToggle: Rectangle {
+                            property string lbl: ""
+                            property bool isOn: false
+                            property color activeCol: Theme.accentPrimary
+                            signal toggled()
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 26
+                            radius: 8
+                            color: isOn ? Qt.rgba(activeCol.r, activeCol.g, activeCol.b, 0.22) : Theme.glassFillInner
+                            border.width: 1
+                            border.color: isOn ? activeCol : Theme.glassBorder
+                            Text {
+                                anchors.centerIn: parent
+                                text: parent.lbl
+                                color: parent.isOn ? parent.activeCol : Theme.textSecondary
+                                font.family: Theme.fontSans
+                                font.pixelSize: 10
+                                font.weight: Font.DemiBold
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: parent.toggled()
+                            }
+                        }
+
+                        MiniToggle {
+                            lbl: "Wake: " + ((assistantPage.hasAero && voiceAssistant.wakeWordEnabled) ? "ON" : "OFF")
+                            isOn: assistantPage.hasAero && voiceAssistant.wakeWordEnabled
+                            activeCol: Theme.accentSecondary
+                            onToggled: if (assistantPage.hasAero) voiceAssistant.setWakeWordEnabled(!voiceAssistant.wakeWordEnabled)
+                        }
+                        MiniToggle {
+                            lbl: "Mute: " + ((assistantPage.hasAero && voiceAssistant.muteReplies) ? "ON" : "OFF")
+                            isOn: assistantPage.hasAero && voiceAssistant.muteReplies
+                            activeCol: Theme.statusWarning
+                            onToggled: if (assistantPage.hasAero) voiceAssistant.setMuteReplies(!voiceAssistant.muteReplies)
+                        }
+                        MiniToggle {
+                            lbl: "Mic: " + ((assistantPage.hasAero && voiceAssistant.micEnabled) ? "ON" : "OFF")
+                            isOn: assistantPage.hasAero && voiceAssistant.micEnabled
+                            activeCol: Theme.statusNormal
+                            onToggled: if (assistantPage.hasAero) voiceAssistant.setMicEnabled(!voiceAssistant.micEnabled)
+                        }
+                        MiniToggle {
+                            lbl: "■ STOP"
+                            isOn: assistantPage.aeroState === "SPEAKING" || assistantPage.aeroState === "GREETING"
+                            activeCol: Theme.statusCritical
+                            onToggled: {
+                                if (assistantPage.hasAero) voiceAssistant.stop()
+                                if (assistantPage.hasVoice) voiceBridge.stop()
+                                AppState.assistantSpeaking = false
+                            }
+                        }
+                    }
+                }
+            }
 
             // Active Plot Header + Thumbnail
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: 6
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -511,56 +922,49 @@ RowLayout {
                         text: "ACTIVE PLOT"
                         color: Theme.textMuted
                         font.family: Theme.fontSans
-                        font.pixelSize: 10
-                        font.weight: Font.Bold
+                        font.pixelSize: Theme.typeLabel
+                        font.weight: Theme.weightLabel
+                        font.letterSpacing: Theme.spacingLabel
                     }
                     Item { Layout.fillWidth: true }
                     Text {
-                        text: AppState.isCylinder ? "Cylinder Re = 100" : "Kovasznay Re = 40"
+                        text: AppState.isCylinder ? "Cylinder Re=100" : "Kovasznay Re=40"
                         color: Theme.accentCyan
                         font.family: Theme.fontMono
-                        font.pixelSize: 11
+                        font.pixelSize: 10
                         font.weight: Font.DemiBold
                     }
                 }
 
                 FlowFieldCanvas {
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 130
+                    Layout.preferredHeight: 82
                     colormap: "error"
                     isCylinder: AppState.isCylinder
                     gridCols: 48
                     gridRows: 34
-                }
-
-                Text {
-                    Layout.fillWidth: true
-                    text: "Absolute Error |u - u*| (Warm Red-to-Gold)"
-                    color: Theme.textMuted
-                    font.family: Theme.fontSans
-                    font.pixelSize: 11
-                    horizontalAlignment: Text.AlignHCenter
                 }
             }
 
             // Attached Metrics 2x2 Grid
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                spacing: 6
 
                 Text {
                     text: "ATTACHED METRICS"
                     color: Theme.textMuted
                     font.family: Theme.fontSans
-                    font.pixelSize: 10
-                    font.weight: Font.Bold
+                    font.pixelSize: Theme.typeLabel
+                    font.weight: Theme.weightLabel
+                    font.letterSpacing: Theme.spacingLabel
                 }
 
                 GridLayout {
                     Layout.fillWidth: true
                     columns: 2
-                    columnSpacing: 10
-                    rowSpacing: 10
+                    columnSpacing: 8
+                    rowSpacing: 8
 
                     Repeater {
                         model: [
@@ -571,28 +975,28 @@ RowLayout {
                         ]
                         delegate: Rectangle {
                             Layout.fillWidth: true
-                            Layout.preferredHeight: 62
+                            Layout.preferredHeight: 48
                             radius: 9
-                            color: Theme.cardBgInner
+                            color: Theme.glassFillInner
                             border.width: 1
-                            border.color: Theme.cardBorder
+                            border.color: Theme.glassBorder
 
                             ColumnLayout {
                                 anchors.fill: parent
-                                anchors.margins: 10
-                                spacing: 4
+                                anchors.margins: 8
+                                spacing: 2
                                 Text {
                                     text: modelData.label
                                     color: Theme.textMuted
                                     font.family: Theme.fontSans
-                                    font.pixelSize: 10
+                                    font.pixelSize: 9
                                     font.weight: Font.Bold
                                 }
                                 Text {
                                     text: modelData.val
                                     color: Theme.textPrimary
                                     font.family: Theme.fontMono
-                                    font.pixelSize: 13
+                                    font.pixelSize: 12
                                     font.weight: Font.Bold
                                 }
                             }

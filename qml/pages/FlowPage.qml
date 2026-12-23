@@ -134,9 +134,9 @@ Item {
                             width: 186
                             height: 92
                             radius: 9
-                            color: Theme.isDark ? "#E60C1129" : "#F2FFFFFF"
+                            color: Theme.isDark ? Theme.probeBgDark : Theme.probeBgLight
                             border.width: 1
-                            border.color: Theme.isDark ? "#35447A" : "#93C5FD"
+                            border.color: Theme.isDark ? Theme.probeBorderDark : Theme.probeBorderLight
 
                             x: {
                                 var px = AppState.probeNormX * mainFlowCanvas.width
@@ -291,7 +291,7 @@ Item {
                         radius: 10
                         property bool isSel: index === flowPage.selectedProbeIdx
                         color: isSel
-                            ? (Theme.isDark ? "#1C184A" : "#C7D2FE")
+                            ? (Theme.isDark ? Theme.tableSelDark : Theme.tableSelLight)
                             : Theme.cardBgInner
                         border.width: 1
                         border.color: isSel ? Theme.accentPurple : Theme.cardBorder

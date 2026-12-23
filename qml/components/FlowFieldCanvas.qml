@@ -25,6 +25,11 @@ Item {
     onWidthChanged: canvas.requestPaint()
     onHeightChanged: canvas.requestPaint()
 
+    Connections {
+        target: Theme
+        function onIsDarkChanged() { canvas.requestPaint() }
+    }
+
     function viridisColor(t) {
         var x = Math.max(0.0, Math.min(1.0, t))
         // 5-stop Viridis perceptual palette
@@ -67,7 +72,7 @@ Item {
         id: clipFrame
         anchors.fill: parent
         radius: 10
-        color: "#090D20"
+        color: Theme.isDark ? Theme.flowCanvasBgDark : Theme.flowCanvasBgLight
         clip: true
 
         Canvas {
@@ -148,7 +153,7 @@ Item {
                     ctx.save()
                     ctx.beginPath()
                     ctx.arc(cxNorm * w, cyNorm * h, radPx, 0, Math.PI * 2)
-                    ctx.fillStyle = "#080D21"
+                    ctx.fillStyle = Theme.isDark ? Theme.flowObstacleBgDark : Theme.textSecondary
                     ctx.fill()
                     ctx.lineWidth = 1.5
                     ctx.strokeStyle = "rgba(186, 230, 253, 0.7)"
@@ -168,13 +173,13 @@ Item {
             Rectangle {
                 width: 18
                 height: 1.5
-                color: "#7DD3FC"
+                color: Theme.isDark ? Theme.flowCrosshairDark : Theme.flowCrosshairLight
                 anchors.centerIn: parent
             }
             Rectangle {
                 width: 1.5
                 height: 18
-                color: "#7DD3FC"
+                color: Theme.isDark ? Theme.flowCrosshairDark : Theme.flowCrosshairLight
                 anchors.centerIn: parent
             }
             Rectangle {
@@ -182,7 +187,7 @@ Item {
                 height: 7
                 radius: 3.5
                 color: "transparent"
-                border.color: "#FDE047"
+                border.color: Theme.isDark ? Theme.flowRingDark : Theme.accentAmber
                 border.width: 1.2
                 anchors.centerIn: parent
             }

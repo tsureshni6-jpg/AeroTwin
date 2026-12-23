@@ -377,7 +377,7 @@ RowLayout {
                         Layout.preferredWidth: 96
                         Layout.fillHeight: true
                         radius: 7
-                        color: Theme.isDark ? "#0C1128" : "#FFFFFF"
+                        color: Theme.isDark ? Theme.exportPaperDark : Theme.exportPaperLight
                         border.width: 1
                         border.color: Theme.cardBorderHover
 

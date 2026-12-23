@@ -92,8 +92,9 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         Layout.fillHeight: true
-        Layout.minimumHeight: 245
-        spacing: 16
+        Layout.preferredHeight: 62
+        Layout.minimumHeight: 210
+        spacing: Theme.sectionGap
 
         // Left: Training Loss (Log Scale)
         StatCard {
@@ -174,7 +175,7 @@ ColumnLayout {
 
                             for (var i = 0; i < 4; i++) {
                                 var yy = padT + (i / 3.0) * ph
-                                ctx.strokeStyle = Theme.isDark ? "rgba(148,163,184,0.12)" : "rgba(100,116,139,0.2)"
+                                ctx.strokeStyle = Theme.isDark ? "rgba(148,163,184,0.12)" : Theme.chartGridLight
                                 ctx.lineWidth = 1
                                 ctx.beginPath()
                                 ctx.moveTo(padL, yy)
@@ -226,7 +227,7 @@ ColumnLayout {
                         anchors.rightMargin: 16
                         anchors.top: parent.top
                         anchors.topMargin: 6
-                        color: Theme.isDark ? "#EB141A3B" : "#F2FFFFFF"
+                        color: Theme.isDark ? "#EB141A3B" : Theme.chartTooltipLight
                         border.width: 1
                         border.color: Theme.cardBorderHover
 
@@ -354,7 +355,7 @@ ColumnLayout {
                         radius: 8
                         property bool checked: trainingPage.selectedFlags[index]
                         color: index === 0
-                            ? (Theme.isDark ? "#1C183C" : "#D4E6FA")
+                            ? (Theme.isDark ? Theme.trainSelDark : Theme.trainSelLight)
                             : (rowMouse.containsMouse ? Theme.cardBgInner : "transparent")
                         border.width: index === 0 ? 1 : 0
                         border.color: index === 0 ? Theme.cardBorderHover : "transparent"
@@ -437,13 +438,15 @@ ColumnLayout {
     }
 
     // Selected Runs Legend Strip
-    Rectangle {
+    Item {
         Layout.fillWidth: true
         Layout.preferredHeight: 34
-        radius: 10
-        color: Theme.cardBg
-        border.width: 1
-        border.color: Theme.cardBorder
+
+        GlassPanel {
+            anchors.fill: parent
+            radius: 18
+            showShadow: false
+        }
 
         Row {
             anchors.verticalCenter: parent.verticalCenter
@@ -474,11 +477,13 @@ ColumnLayout {
         }
     }
 
-    // Bottom Row: 4 Metric Comparison Bar Charts
+    // Bottom Row: 4 Metric Comparison Bar Charts (proportional height)
     RowLayout {
         Layout.fillWidth: true
-        Layout.preferredHeight: 185
-        spacing: 14
+        Layout.fillHeight: true
+        Layout.preferredHeight: 38
+        Layout.minimumHeight: 140
+        spacing: Theme.sectionGap
 
         Repeater {
             model: [
@@ -488,16 +493,17 @@ ColumnLayout {
                 { title: "BOUNDARY ERR (×10⁻³)",key: "bc",   suffix: "",  maxVal: AppState.isCylinder ? 7.2 : 4.5 }
             ]
 
-            delegate: Rectangle {
+            delegate: Item {
                 id: barCard
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                color: Theme.cardBg
-                radius: 12
-                border.width: 1
-                border.color: Theme.cardBorder
 
                 property var metricSpec: modelData
+
+                GlassPanel {
+                    anchors.fill: parent
+                    radius: 20
+                }
 
                 ColumnLayout {
                     anchors.fill: parent

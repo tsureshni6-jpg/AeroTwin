@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import ".."
 
-Rectangle {
+Item {
     id: card
 
     property string title: ""
@@ -12,21 +12,10 @@ Rectangle {
     property string statusBadge: ""
     property alias bodyContent: bodyContainer.data
     property alias headerExtra: headerRightSlot.data
-    property int cardPadding: 20
-
-    radius: Theme.radiusCard
-    gradient: Gradient {
-        GradientStop { position: 0.0; color: Theme.cardSurfaceTop }
-        GradientStop { position: 1.0; color: Theme.cardSurfaceBottom }
-    }
-    border.width: 1
-    border.color: statHover.hovered ? Theme.cardBorderHover : Theme.cardBorder
-    clip: true
+    property int cardPadding: Theme.cardPad
 
     implicitWidth: 200
     implicitHeight: innerCol.implicitHeight + cardPadding * 2
-
-    Behavior on border.color { ColorAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
 
     HoverHandler {
         id: statHover
@@ -38,37 +27,20 @@ Rectangle {
         Behavior on y { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
     }
 
-    // 1 px inner translucent glass border + subtle border glow on hover
-    Rectangle {
+    GlassPanel {
         anchors.fill: parent
-        anchors.margins: 1
-        radius: Math.max(0, Theme.radiusCard - 1)
-        color: "transparent"
-        border.width: 1
-        border.color: statHover.hovered ? Theme.glowCyan : Theme.cardInnerBorder
-        Behavior on border.color { ColorAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
-    }
-
-    // Soft top-left glass light hairline
-    Rectangle {
-        anchors.top: parent.top
-        anchors.left: parent.left
-        anchors.right: parent.right
-        anchors.leftMargin: Theme.radiusCard
-        anchors.rightMargin: Theme.radiusCard
-        height: 1
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-            GradientStop { position: 0.0; color: Theme.cardHighlight }
-            GradientStop { position: 0.55; color: "transparent" }
-        }
+        radius: Theme.radiusCardScaled
+        fillColor: statHover.hovered ? Theme.glassFillElevated : Theme.glassFill
+        borderColor: statHover.hovered ? Theme.glassBorderHover : Theme.glassBorder
+        shadowColor: statHover.hovered ? Theme.glowCyan : Theme.glassShadow
+        hovered: statHover.hovered
     }
 
     ColumnLayout {
         id: innerCol
         anchors.fill: parent
         anchors.margins: card.cardPadding
-        spacing: 12
+        spacing: 8
 
         // Optional header bar
         RowLayout {
@@ -81,9 +53,9 @@ Rectangle {
                 text: card.title
                 color: Theme.textMuted
                 font.family: Theme.fontSans
-                font.pixelSize: 10
-                font.weight: Font.DemiBold
-                font.letterSpacing: 1.2
+                font.pixelSize: Theme.typeLabel
+                font.weight: Theme.weightLabel
+                font.letterSpacing: Theme.spacingLabel
             }
 
             InfoBadge {
@@ -113,9 +85,9 @@ Rectangle {
                 height: 22
                 implicitWidth: badgeRow.implicitWidth + 16
                 radius: 11
-                color: Theme.statusGreenBg
+                color: Theme.statusNormalBg
                 border.width: 1
-                border.color: Theme.statusGreenBorder
+                border.color: Theme.statusNormalBorder
 
                 Row {
                     id: badgeRow
@@ -126,13 +98,13 @@ Rectangle {
                         width: 5
                         height: 5
                         radius: 2.5
-                        color: Theme.statusGreen
+                        color: Theme.statusNormal
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
                     Text {
                         text: card.statusBadge
-                        color: Theme.statusGreen
+                        color: Theme.statusNormal
                         font.family: Theme.fontSans
                         font.pixelSize: 10
                         font.weight: Font.Bold

@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import ".."
+import "../components"
 
 Item {
     id: page
@@ -22,12 +23,12 @@ Item {
     property bool isDemo: true
     property string errorText: ""
 
-    readonly property color dangerColor: Theme.isDark ? "#EF4444" : "#B91C1C"
+    readonly property color dangerColor: Theme.statusCritical
     readonly property bool canPredict: bridgeReady && !running
     readonly property color statusColor: !hasResult ? Theme.textMuted
-                                       : predicted >= critLimit ? dangerColor
-                                       : predicted >= warnLimit ? Theme.accentAmber
-                                       : Theme.statusGreen
+                                       : predicted >= critLimit ? Theme.statusCritical
+                                       : predicted >= warnLimit ? Theme.statusWarning
+                                       : Theme.statusNormal
     readonly property string statusText: !hasResult ? "Press Predict"
                                        : predicted >= critLimit ? "DANGER"
                                        : predicted >= warnLimit ? "HIGH"
@@ -136,13 +137,14 @@ Item {
         spacing: 18
 
         // LEFT: inputs
-        Rectangle {
+        Item {
             Layout.preferredWidth: 300
             Layout.fillHeight: true
-            radius: 12
-            color: Theme.cardBgInner
-            border.width: 1
-            border.color: Theme.cardBorder
+
+            GlassPanel {
+                anchors.fill: parent
+                radius: 20
+            }
 
             ColumnLayout {
                 anchors.fill: parent
@@ -153,9 +155,9 @@ Item {
                     text: "INPUTS"
                     color: Theme.textMuted
                     font.family: Theme.fontSans
-                    font.pixelSize: 11
-                    font.weight: Font.Bold
-                    font.letterSpacing: 1.1
+                    font.pixelSize: Theme.typeLabel
+                    font.weight: Theme.weightLabel
+                    font.letterSpacing: Theme.spacingLabel
                 }
 
                 LabeledSlider {
@@ -186,12 +188,16 @@ Item {
                     radius: 10
                     opacity: page.canPredict ? 1.0 : 0.5
                     color: (predictMouse.containsMouse && page.canPredict)
-                           ? Qt.lighter(Theme.accentCyan, 1.1) : Theme.accentCyan
+                           ? Qt.lighter(Theme.accentPrimary, 1.12) : Theme.accentPrimary
+                    scale: (predictMouse.pressed && page.canPredict && !Theme.reduceMotion) ? 0.96
+                        : ((predictMouse.containsMouse && page.canPredict && !Theme.reduceMotion) ? 1.02 : 1.0)
+                    Behavior on scale { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easingOut } }
+                    Behavior on color { ColorAnimation { duration: Theme.durationFast } }
 
                     Text {
                         anchors.centerIn: parent
                         text: page.running ? "Predicting..." : "Predict"
-                        color: "#061024"
+                        color: Theme.isDark ? "#061024" : "#FFFFFF"
                         font.family: Theme.fontSans
                         font.pixelSize: 14
                         font.weight: Font.Bold
@@ -238,13 +244,14 @@ Item {
             spacing: 18
 
             // Result card
-            Rectangle {
+            Item {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 130
-                radius: 12
-                color: Theme.cardBgInner
-                border.width: 1
-                border.color: Theme.cardBorder
+
+                GlassPanel {
+                    anchors.fill: parent
+                    radius: 20
+                }
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -275,9 +282,10 @@ Item {
                     Text {
                         text: page.hasResult ? page.shownPredicted.toFixed(1) + " °" + page.unit : "--- °C"
                         color: page.statusColor
-                        font.family: Theme.fontDisplay
-                        font.pixelSize: 36
-                        font.weight: Font.Bold
+                        font.family: Theme.fontMono
+                        font.pixelSize: Theme.typeDisplay
+                        font.weight: Theme.weightValue
+                        font.letterSpacing: Theme.spacingValue
                     }
 
                     Text {
@@ -291,13 +299,14 @@ Item {
             }
 
             // Chart card
-            Rectangle {
+            Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 12
-                color: Theme.cardBgInner
-                border.width: 1
-                border.color: Theme.cardBorder
+
+                GlassPanel {
+                    anchors.fill: parent
+                    radius: 20
+                }
 
                 ColumnLayout {
                     anchors.fill: parent
@@ -320,11 +329,33 @@ Item {
 
                         property bool dark: Theme.isDark
                         property real drawProgress: 1.0
+                        property int hoverIdx: -1
                         onDrawProgressChanged: requestPaint()
+                        onHoverIdxChanged: requestPaint()
                         onDarkChanged: requestPaint()
                         onWidthChanged: requestPaint()
                         onHeightChanged: requestPaint()
                         Component.onCompleted: requestPaint()
+
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            onPositionChanged: function(mouse) {
+                                var data = page.history
+                                if (data.length === 0) { chart.hoverIdx = -1; return }
+                                var padL = 44, padR = 12
+                                var w = width - padL - padR
+                                var slots = 20
+                                var best = -1, bestDist = 20
+                                for (var i = 0; i < data.length; i++) {
+                                    var px = padL + i * w / (slots - 1)
+                                    var d = Math.abs(mouse.x - px)
+                                    if (d < bestDist) { bestDist = d; best = i }
+                                }
+                                chart.hoverIdx = best
+                            }
+                            onExited: chart.hoverIdx = -1
+                        }
 
                         NumberAnimation {
                             id: chartDrawAnim
@@ -357,7 +388,7 @@ Item {
                             ctx.lineWidth = 1
                             ctx.setLineDash([])
                             for (var v = minV; v <= maxV; v += 10) {
-                                ctx.strokeStyle = Theme.cardBorder
+                                ctx.strokeStyle = Theme.isDark ? Theme.cardBorder : Theme.chartGridLight
                                 ctx.beginPath()
                                 ctx.moveTo(padL, yPos(v))
                                 ctx.lineTo(padL + w, yPos(v))
@@ -399,7 +430,7 @@ Item {
                             var maxIdx = data.length === 1 ? 0 : (data.length - 1) * chart.drawProgress
                             var fullEnd = Math.floor(maxIdx)
                             var frac = maxIdx - fullEnd
-                            ctx.strokeStyle = Theme.accentCyan
+                            ctx.strokeStyle = Theme.accentPrimary
                             ctx.lineWidth = 2.5
                             ctx.lineJoin = "round"
                             ctx.beginPath()
@@ -414,10 +445,20 @@ Item {
                             }
                             ctx.stroke()
 
-                            ctx.fillStyle = Theme.accentCyan
                             for (var k = 0; k <= Math.min(fullEnd, data.length - 1); k++) {
+                                var isHov = (k === chart.hoverIdx)
+                                if (isHov) {
+                                    ctx.fillStyle = Theme.accentSecondaryGlow
+                                    ctx.beginPath()
+                                    ctx.arc(xPos(k), yPos(data[k]), 10, 0, Math.PI * 2)
+                                    ctx.fill()
+                                    ctx.fillStyle = Theme.textPrimary
+                                    ctx.font = "bold 11px sans-serif"
+                                    ctx.fillText(data[k].toFixed(1) + " °" + page.unit, Math.min(padL + w - 48, xPos(k) + 10), Math.max(padT + 14, yPos(data[k]) - 10))
+                                }
+                                ctx.fillStyle = isHov ? Theme.accentSecondary : Theme.accentPrimary
                                 ctx.beginPath()
-                                ctx.arc(xPos(k), yPos(data[k]), 3.5, 0, Math.PI * 2)
+                                ctx.arc(xPos(k), yPos(data[k]), isHov ? 5.5 : 3.5, 0, Math.PI * 2)
                                 ctx.fill()
                             }
                         }

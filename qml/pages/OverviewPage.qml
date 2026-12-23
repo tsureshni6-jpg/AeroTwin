@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import QtQuick.Effects
 import QtQuick.Layouts
 import ".."
 import "../components"
@@ -13,22 +14,61 @@ ScrollView {
 
     ColumnLayout {
         width: overviewPage.availableWidth
-        spacing: 16
+        spacing: Theme.sectionGap
 
-        // Top Row: Project Summary + Model Info
+        // Small, elegant one-line italic display greeting
         RowLayout {
+            Layout.fillWidth: true
+            Layout.rightMargin: 4
+            spacing: 12
+
+            Text {
+                text: {
+                    var hr = new Date().getHours()
+                    var greet = hr < 12 ? "Good Morning" : (hr < 17 ? "Good Afternoon" : "Good Evening")
+                    var uname = (typeof userProfile !== "undefined" && userProfile !== null && userProfile.displayName)
+                        ? userProfile.displayName
+                        : ((typeof currentUser !== "undefined" && currentUser !== null && String(currentUser).trim().length > 0)
+                            ? String(currentUser).trim()
+                            : "Operator")
+                    return greet + ", " + uname
+                }
+                color: Theme.textPrimary
+                font.family: Theme.fontDisplay
+                font.pixelSize: Theme.isCompact ? 18 : 20
+                font.weight: Font.Medium
+                font.italic: true
+                font.letterSpacing: 0.1
+                maximumLineCount: 1
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+            }
+
+            Text {
+                text: AppState.equationText
+                color: Theme.textMuted
+                font.family: Theme.fontMono
+                font.pixelSize: Theme.typeCaption
+                elide: Text.ElideRight
+                visible: overviewPage.availableWidth >= 820
+            }
+        }
+
+        // Top Row: Project Summary + Model Info (stacks vertically on narrow half-screen snaps)
+        GridLayout {
             id: topSummaryRow
             Layout.fillWidth: true
-            Layout.preferredHeight: Math.max(248, projectSummaryCard.implicitHeight, modelInfoCard.implicitHeight)
-            spacing: 16
+            columns: overviewPage.availableWidth < 760 ? 1 : 2
+            columnSpacing: Theme.sectionGap
+            rowSpacing: Theme.sectionGap
 
             // PROJECT SUMMARY CARD
             StatCard {
                 id: projectSummaryCard
                 Layout.fillWidth: true
-                Layout.preferredWidth: 42
-                Layout.minimumWidth: 260
-                Layout.fillHeight: true
+                Layout.preferredWidth: topSummaryRow.columns === 1 ? -1 : 42
+                Layout.minimumWidth: 0
+                Layout.preferredHeight: Math.max(166, implicitHeight)
                 title: "PROJECT SUMMARY"
                 tooltipText: "High-level overview of the physics-informed surrogate verification workflow and benchmark target."
 
@@ -36,15 +76,66 @@ ScrollView {
                     anchors.fill: parent
                     spacing: 10
 
-                    Text {
+                    // Hero heading: exact Text in dark mode; blue-to-violet gradient italic serif in light mode
+                    Item {
                         Layout.fillWidth: true
-                        text: "Physics-Informed\nSurrogate Verification"
-                        color: Theme.textPrimary
-                        font.family: Theme.fontSans
-                        font.pixelSize: 19
-                        font.weight: Font.Bold
-                        lineHeight: 1.18
-                        wrapMode: Text.WordWrap
+                        implicitHeight: heroTextDark.implicitHeight
+
+                        Text {
+                            id: heroTextDark
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            text: "Physics-Informed\nSurrogate Verification"
+                            color: Theme.textPrimary
+                            font.family: Theme.fontDisplay
+                            font.pixelSize: 21
+                            font.weight: Theme.weightTitle
+                            font.italic: true
+                            lineHeight: 1.18
+                            wrapMode: Text.WordWrap
+                            visible: Theme.isDark
+                        }
+
+                        Item {
+                            visible: !Theme.isDark
+                            anchors.fill: parent
+
+                            Text {
+                                id: heroTextMask
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                text: "Physics-Informed\nSurrogate Verification"
+                                color: Theme.onAccentText
+                                font.family: Theme.fontDisplay
+                                font.pixelSize: 23
+                                font.weight: Theme.weightTitle
+                                font.italic: true
+                                lineHeight: 1.18
+                                wrapMode: Text.WordWrap
+                                layer.enabled: !Theme.isDark
+                                visible: false
+                            }
+
+                            Rectangle {
+                                id: heroGradRect
+                                anchors.fill: parent
+                                visible: false
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+                                    GradientStop { position: 0.0; color: Theme.heroGradStart }
+                                    GradientStop { position: 1.0; color: Theme.heroGradEnd }
+                                }
+                            }
+
+                            MultiEffect {
+                                anchors.fill: parent
+                                source: heroGradRect
+                                maskEnabled: true
+                                maskSource: heroTextMask
+                                maskThresholdMin: 0.05
+                                maskSpreadAtMin: 0.15
+                            }
+                        }
                     }
 
                     Text {
@@ -92,9 +183,10 @@ ScrollView {
             StatCard {
                 id: modelInfoCard
                 Layout.fillWidth: true
-                Layout.preferredWidth: 58
-                Layout.minimumWidth: 320
                 Layout.fillHeight: true
+                Layout.preferredWidth: topSummaryRow.columns === 1 ? -1 : 58
+                Layout.minimumWidth: 0
+                Layout.preferredHeight: Math.max(166, implicitHeight)
                 title: "MODEL INFO"
                 tooltipText: "Architecture, checkpoint, Reynolds number, optimizer schedule, and collocation budget."
                 statusBadge: "VALIDATED"
@@ -103,9 +195,9 @@ ScrollView {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.top: parent.top
-                    columns: 3
-                    columnSpacing: 16
-                    rowSpacing: 16
+                    columns: overviewPage.availableWidth < 520 ? 2 : 3
+                    columnSpacing: 12
+                    rowSpacing: 10
 
                     // Cell 1: GEOMETRY
                     ColumnLayout {
@@ -247,11 +339,13 @@ ScrollView {
             }
         }
 
-        // Middle Row: 4 Metric Cards with Tooltips
-        RowLayout {
+        // Middle Row: 4 Metric Cards (2x2 on half-screen, 4-across on wide)
+        GridLayout {
             id: metricsRow
             Layout.fillWidth: true
-            spacing: 14
+            columns: overviewPage.availableWidth < 460 ? 1 : (overviewPage.availableWidth < 780 ? 2 : 4)
+            columnSpacing: Theme.sectionGap
+            rowSpacing: Theme.sectionGap
 
             // Subtle count-up/reveal helper for KPI cards when case changes
             component AnimatedMetricCard: MetricCard {
@@ -286,6 +380,9 @@ ScrollView {
                 targetText: AppState.rmseValue
                 subtitle: "Pointwise u, v, p field"
                 tooltipText: "Root mean square error across predicted (u, v, p) fields."
+                useLightGradient: true
+                lightGradStart: Theme.metricBlueStart
+                lightGradEnd: Theme.metricBlueEnd
             }
 
             AnimatedMetricCard {
@@ -293,6 +390,9 @@ ScrollView {
                 targetText: AppState.relL2Value
                 subtitle: "||u - u*||₂ / ||u*||₂"
                 tooltipText: "Normalized L2 error comparing PINN velocity predictions u against benchmark reference u*."
+                useLightGradient: true
+                lightGradStart: Theme.metricPurpleStart
+                lightGradEnd: Theme.metricPurpleEnd
             }
 
             AnimatedMetricCard {
@@ -300,6 +400,9 @@ ScrollView {
                 targetText: AppState.residualValue
                 subtitle: "Navier-Stokes PDE"
                 tooltipText: "Mean squared residual of incompressible continuity and momentum Navier-Stokes equations."
+                useLightGradient: true
+                lightGradStart: Theme.metricCyanStart
+                lightGradEnd: Theme.metricCyanEnd
             }
 
             AnimatedMetricCard {
@@ -307,6 +410,9 @@ ScrollView {
                 targetText: AppState.boundaryValue
                 subtitle: "Dirichlet & no-slip"
                 tooltipText: "Root mean square boundary discrepancy across inlet, wall no-slip, and outlet conditions."
+                useLightGradient: true
+                lightGradStart: Theme.metricPinkStart
+                lightGradEnd: Theme.metricPinkEnd
             }
         }
 
@@ -356,19 +462,20 @@ ScrollView {
         }
 
         // Bottom Row: Limitations Card
-        Rectangle {
+        Item {
             Layout.fillWidth: true
-            implicitHeight: limCol.implicitHeight + 36
-            color: Theme.cardBg
-            radius: 12
-            border.width: 1
-            border.color: Theme.cardBorder
+            implicitHeight: limCol.implicitHeight + Theme.cardPad * 2
+
+            GlassPanel {
+                anchors.fill: parent
+                radius: Theme.isDark ? 18 : Theme.radiusCardScaled
+            }
 
             ColumnLayout {
                 id: limCol
                 anchors.fill: parent
-                anchors.margins: 18
-                spacing: 14
+                anchors.margins: Theme.cardPad
+                spacing: 8
 
                 RowLayout {
                     Layout.fillWidth: true
@@ -376,8 +483,13 @@ ScrollView {
 
                     // Warning triangle icon
                     Canvas {
+                        id: warnTriCanvas
                         width: 15
                         height: 15
+                        Connections {
+                            target: Theme
+                            function onIsDarkChanged() { warnTriCanvas.requestPaint() }
+                        }
                         onPaint: {
                             var ctx = getContext("2d")
                             ctx.reset()
@@ -412,9 +524,11 @@ ScrollView {
                     }
                 }
 
-                RowLayout {
+                GridLayout {
                     Layout.fillWidth: true
-                    spacing: 20
+                    columns: overviewPage.availableWidth < 760 ? 1 : 3
+                    columnSpacing: 20
+                    rowSpacing: 10
 
                     Repeater {
                         model: [
@@ -453,5 +567,24 @@ ScrollView {
                 }
             }
         }
+    }
+
+    // Floating Welcome Toast (top right, appears once per login)
+    WelcomeToast {
+        id: welcomeToast
+        parent: overviewPage
+        z: 120
+        x: Math.max(8, overviewPage.width - width - 8)
+        y: 8
+    }
+
+    // Floating AERO Companion Mascot + "Ask AERO" Button (bottom right)
+    AeroCompanion {
+        id: aeroCompanion
+        parent: overviewPage
+        z: 110
+        compact: overviewPage.width < 1180 || overviewPage.height < 640
+        x: Math.max(8, overviewPage.width - width - (compact ? 6 : 12))
+        y: Math.max(8, overviewPage.height - height - (compact ? 4 : 8))
     }
 }

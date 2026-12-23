@@ -5,7 +5,7 @@ import ".."
 
 ColumnLayout {
     id: strip
-    spacing: Theme.spaceMd
+    spacing: 8
 
     readonly property bool hasFeed: (typeof tempFeed !== "undefined" && tempFeed !== null)
     readonly property real warn: hasFeed ? tempFeed.warnLimit : 75
@@ -39,14 +39,16 @@ ColumnLayout {
         text: "LIVE BLADE TEMPERATURES"
         color: Theme.textMuted
         font.family: Theme.fontSans
-        font.pixelSize: Theme.typeCaption
-        font.weight: Font.DemiBold
-        font.letterSpacing: 1.4
+        font.pixelSize: Theme.typeLabel
+        font.weight: Theme.weightLabel
+        font.letterSpacing: Theme.spacingLabel
     }
 
-    RowLayout {
+    GridLayout {
         Layout.fillWidth: true
-        spacing: Theme.spaceLg
+        columns: strip.width < 580 ? 2 : 4
+        columnSpacing: strip.width < 580 ? Theme.spaceMd : Theme.spaceLg
+        rowSpacing: Theme.spaceMd
 
         Repeater {
             model: blades

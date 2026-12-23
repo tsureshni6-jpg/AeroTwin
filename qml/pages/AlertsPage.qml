@@ -2,6 +2,7 @@
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import ".."
+import "../components"
 
 Item {
     id: page
@@ -11,9 +12,9 @@ Item {
     property real critLimit: (typeof limits !== "undefined" && limits) ? limits.critical : 90
     property string bannerText: ""
     property string bannerLevel: "warning"
-    readonly property color dangerColor: Theme.isDark ? "#EF4444" : "#B91C1C"
+    readonly property color dangerColor: Theme.statusCritical
 
-    function levelColor(level) { return level === "critical" ? dangerColor : Theme.accentAmber }
+    function levelColor(level) { return level === "critical" ? Theme.statusCritical : Theme.statusWarning }
 
     function countLevel(level) {
         if (!ready) return 0
@@ -28,7 +29,7 @@ Item {
         target: page.ready ? alertManager : null
         function onAlertRaised(alert) {
             page.bannerLevel = alert.level
-            page.bannerText = alert.level.toUpperCase() + ": " + alert.blade + " reached " + alert.value + " Â°C"
+            page.bannerText = alert.level.toUpperCase() + ": " + alert.blade + " reached " + alert.value + " \u00B0C"
             bannerTimer.restart()
         }
     }
@@ -58,7 +59,7 @@ Item {
                 Behavior on y { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
             }
 
-            // Soft red outer glow for critical banner alerts
+            // Soft pulsing outer glow for critical banner alerts (respects Theme.reduceMotion)
             Rectangle {
                 z: -1
                 anchors.fill: parent
@@ -66,13 +67,21 @@ Item {
                 radius: Theme.radiusMd + 3
                 color: "transparent"
                 border.width: 2
-                border.color: Theme.glowRed
+                border.color: Theme.statusCriticalGlow
                 visible: page.bannerLevel === "critical" && page.bannerText !== ""
+                opacity: Theme.reduceMotion ? 0.85 : 0.45
+
+                SequentialAnimation on opacity {
+                    running: page.bannerLevel === "critical" && page.bannerText !== "" && !Theme.reduceMotion
+                    loops: Animation.Infinite
+                    NumberAnimation { to: 1.0; duration: 600; easing.type: Easing.InOutSine }
+                    NumberAnimation { to: 0.25; duration: 600; easing.type: Easing.InOutSine }
+                }
             }
 
             Text {
                 anchors.centerIn: parent
-                text: "âš   " + page.bannerText
+                text: "\u26A0  " + page.bannerText
                 color: page.levelColor(page.bannerLevel)
                 font.family: Theme.fontSans
                 font.pixelSize: 14
@@ -90,7 +99,7 @@ Item {
                     { title: "ACTIVE WARNINGS", level: "warning" },
                     { title: "ACTIVE CRITICAL", level: "critical" }
                 ]
-                delegate: Rectangle {
+                delegate: Item {
                     id: countCard
                     property int targetCount: page.countLevel(modelData.level)
                     property real shownCount: targetCount
@@ -99,21 +108,32 @@ Item {
                     Layout.fillWidth: true
                     Layout.preferredWidth: 1
                     Layout.preferredHeight: 92
-                    radius: Theme.radiusMd
-                    color: Theme.cardBgInner
-                    border.width: 1
-                    border.color: (modelData.level === "critical" && targetCount > 0) ? page.dangerColor : Theme.cardBorder
 
-                    // Soft red glow when active critical alerts exist
+                    GlassPanel {
+                        anchors.fill: parent
+                        radius: 20
+                        borderColor: (modelData.level === "critical" && countCard.targetCount > 0) ? Theme.statusCritical : Theme.glassBorder
+                        shadowColor: (modelData.level === "critical" && countCard.targetCount > 0) ? Theme.statusCriticalGlow : Theme.glassShadow
+                    }
+
+                    // Soft pulsing glow when active critical alerts exist
                     Rectangle {
                         z: -1
                         anchors.fill: parent
-                        anchors.margins: -3
-                        radius: Theme.radiusMd + 3
+                        anchors.margins: -4
+                        radius: 24
                         color: "transparent"
                         border.width: 2
-                        border.color: Theme.glowRed
+                        border.color: Theme.statusCriticalGlow
                         visible: modelData.level === "critical" && countCard.targetCount > 0
+                        opacity: Theme.reduceMotion ? 0.85 : 0.4
+
+                        SequentialAnimation on opacity {
+                            running: modelData.level === "critical" && countCard.targetCount > 0 && !Theme.reduceMotion
+                            loops: Animation.Infinite
+                            NumberAnimation { to: 1.0; duration: 650; easing.type: Easing.InOutSine }
+                            NumberAnimation { to: 0.25; duration: 650; easing.type: Easing.InOutSine }
+                        }
                     }
 
                     Column {
@@ -124,29 +144,30 @@ Item {
                             text: modelData.title
                             color: Theme.textMuted
                             font.family: Theme.fontSans
-                            font.pixelSize: 11
-                            font.weight: Font.Bold
-                            font.letterSpacing: 1.1
+                            font.pixelSize: Theme.typeLabel
+                            font.weight: Theme.weightLabel
+                            font.letterSpacing: Theme.spacingLabel
                         }
                         Text {
                             text: Math.round(countCard.shownCount)
                             color: page.levelColor(modelData.level)
-                            font.family: Theme.fontDisplay
-                            font.pixelSize: 32
-                            font.weight: Font.Bold
+                            font.family: Theme.fontMono
+                            font.pixelSize: Theme.typeDisplay
+                            font.weight: Theme.weightValue
                         }
                     }
                 }
             }
 
-            Rectangle {
+            Item {
                 Layout.fillWidth: true
                 Layout.preferredWidth: 1
                 Layout.preferredHeight: 92
-                radius: 12
-                color: Theme.cardBgInner
-                border.width: 1
-                border.color: Theme.cardBorder
+
+                GlassPanel {
+                    anchors.fill: parent
+                    radius: 20
+                }
                 Column {
                     anchors.fill: parent
                     anchors.margins: 16
@@ -159,30 +180,31 @@ Item {
                         font.weight: Font.Bold
                         font.letterSpacing: 1.1
                     }
-                    Text {
-                        text: "Warning " + page.warnLimit + " Â°C"
-                        color: Theme.textPrimary
-                        font.family: Theme.fontSans
-                        font.pixelSize: 13
-                    }
-                    Text {
-                        text: "Critical " + page.critLimit + " Â°C"
-                        color: Theme.textPrimary
-                        font.family: Theme.fontSans
-                        font.pixelSize: 13
-                    }
+                        Text {
+                            text: "Warning " + page.warnLimit + " \u00B0C"
+                            color: Theme.textPrimary
+                            font.family: Theme.fontSans
+                            font.pixelSize: 13
+                        }
+                        Text {
+                            text: "Critical " + page.critLimit + " \u00B0C"
+                            color: Theme.textPrimary
+                            font.family: Theme.fontSans
+                            font.pixelSize: 13
+                        }
                 }
             }
         }
 
         // history table
-        Rectangle {
+        Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            radius: 12
-            color: Theme.cardBgInner
-            border.width: 1
-            border.color: Theme.cardBorder
+
+            GlassPanel {
+                anchors.fill: parent
+                radius: 20
+            }
 
             ColumnLayout {
                 anchors.fill: parent
@@ -193,9 +215,9 @@ Item {
                     text: "ALERT HISTORY"
                     color: Theme.textMuted
                     font.family: Theme.fontSans
-                    font.pixelSize: 11
-                    font.weight: Font.Bold
-                    font.letterSpacing: 1.1
+                    font.pixelSize: Theme.typeLabel
+                    font.weight: Theme.weightLabel
+                    font.letterSpacing: Theme.spacingLabel
                 }
 
                 RowLayout {
@@ -244,7 +266,7 @@ Item {
                                color: Theme.textPrimary; font.family: Theme.fontMono; font.pixelSize: 12 }
                         Text { Layout.fillWidth: true; Layout.preferredWidth: 1; text: modelData.blade
                                color: Theme.textPrimary; font.family: Theme.fontSans; font.pixelSize: 12 }
-                        Text { Layout.fillWidth: true; Layout.preferredWidth: 1; text: modelData.value.toFixed(1) + " Â°C"
+                        Text { Layout.fillWidth: true; Layout.preferredWidth: 1; text: modelData.value.toFixed(1) + " \u00B0C"
                                color: Theme.textPrimary; font.family: Theme.fontMono; font.pixelSize: 12 }
                         Text { Layout.fillWidth: true; Layout.preferredWidth: 1; text: modelData.level.toUpperCase()
                                color: page.levelColor(modelData.level); font.family: Theme.fontSans
@@ -259,9 +281,12 @@ Item {
                                 width: 110
                                 height: 26
                                 radius: 13
-                                color: modelData.acknowledged ? "transparent" : Theme.accentPurple
+                                color: modelData.acknowledged ? "transparent" : (ackMouse.containsMouse ? Qt.lighter(Theme.accentSecondary, 1.08) : Theme.accentPurple)
                                 border.width: modelData.acknowledged ? 1 : 0
-                                border.color: Theme.cardBorder
+                                border.color: Theme.glassBorder
+                                scale: (ackMouse.pressed && !modelData.acknowledged && !Theme.reduceMotion) ? 0.94 : 1.0
+                                Behavior on scale { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easingOut } }
+                                Behavior on color { ColorAnimation { duration: Theme.durationFast } }
                                 Text {
                                     anchors.centerIn: parent
                                     text: modelData.acknowledged ? "Acknowledged" : "Acknowledge"
@@ -271,7 +296,9 @@ Item {
                                     font.weight: Font.Bold
                                 }
                                 MouseArea {
+                                    id: ackMouse
                                     anchors.fill: parent
+                                    hoverEnabled: true
                                     enabled: !modelData.acknowledged
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: alertManager.acknowledge(modelData.id)

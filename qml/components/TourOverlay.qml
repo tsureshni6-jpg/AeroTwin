@@ -145,12 +145,17 @@ Item {
 
         // Left pointer triangle when highlighting sidebar (matches guided-tour.png)
         Canvas {
+            id: leftArrowCanvas
             visible: tourOverlay.targetType === "sidebar"
             width: 10
             height: 16
             anchors.right: parent.left
             anchors.rightMargin: -1
             y: 28
+            Connections {
+                target: Theme
+                function onIsDarkChanged() { leftArrowCanvas.requestPaint() }
+            }
             onPaint: {
                 var ctx = getContext("2d")
                 ctx.reset()
@@ -183,8 +188,13 @@ Item {
                 spacing: 8
 
                 Canvas {
+                    id: tourCompassCanvas
                     width: 15
                     height: 15
+                    Connections {
+                        target: Theme
+                        function onIsDarkChanged() { tourCompassCanvas.requestPaint() }
+                    }
                     onPaint: {
                         var ctx = getContext("2d")
                         ctx.reset()

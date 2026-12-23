@@ -1,0 +1,153 @@
+[
+  {
+    "id": "what_is_pinn",
+    "patterns": [
+      "what is pinn",
+      "what does pinn mean",
+      "explain pinn",
+      "physics informed neural network"
+    ],
+    "keywords": ["pinn", "physics", "informed", "neural", "network", "navier", "stokes", "pde"],
+    "answer": "A PINN (Physics-Informed Neural Network) is a neural network trained to satisfy physical laws—such as the Navier-Stokes conservation equations—alongside data and boundary conditions. Unlike a pure black-box model, its loss function penalises PDE residuals and boundary errors so predictions stay physically consistent inside the trained domain."
+  },
+  {
+    "id": "page_overview",
+    "patterns": [
+      "what does overview do",
+      "overview page",
+      "home page"
+    ],
+    "keywords": ["overview", "summary", "home", "dashboard", "kpi", "metrics"],
+    "answer": "The Overview page gives you a quick snapshot of AeroTwin: your personalised greeting, Project Summary, Model Info (geometry, Reynolds number, checkpoint, epochs), key KPI cards (RMSE, Relative L2, Physics Residual, Boundary Error), live blade temperatures (DEMO data), and known model limitations."
+  },
+  {
+    "id": "page_flow",
+    "patterns": [
+      "what does flow visualization do",
+      "flow page",
+      "streamlines",
+      "point probe"
+    ],
+    "keywords": ["flow", "visualization", "velocity", "pressure", "streamlines", "probe", "viridis"],
+    "answer": "Flow Visualization renders the 2D velocity magnitude, pressure field, or streamlines in a perceptual Viridis colormap for either Kovasznay (Re = 40) or Cylinder Wake (Re = 100). Click anywhere on the plot to place a point probe, inspect (x, y, u, v, p), and jump back via Probe History."
+  },
+  {
+    "id": "page_validation",
+    "patterns": [
+      "what does validation do",
+      "validation page",
+      "error plot",
+      "synced crosshair"
+    ],
+    "keywords": ["validation", "reference", "ground", "truth", "error", "crosshair", "tolerance"],
+    "answer": "Validation compares Reference (ground truth), PINN Prediction, and pointwise absolute error side by side with synced crosshairs. Below the plots, the Metrics Panel checks RMSE, Relative L2 (< 2.0%), PDE Residuals (< 1e-4), and Boundary Errors (< 2e-3) with PASS badges."
+  },
+  {
+    "id": "page_training",
+    "patterns": [
+      "what does training and comparison do",
+      "training page",
+      "model runs",
+      "loss chart"
+    ],
+    "keywords": ["training", "comparison", "loss", "epochs", "adam", "lbfgs", "runs", "compare"],
+    "answer": "Training and Comparison shows the logarithmic convergence curve for Total, PDE, Boundary, and Data loss across Adam + L-BFGS epochs, a selectable Model Runs table, and four side-by-side comparison bar charts so you can inspect how architectures stack up."
+  },
+  {
+    "id": "page_export",
+    "patterns": [
+      "what does export do",
+      "export page",
+      "download csv",
+      "pdf report"
+    ],
+    "keywords": ["export", "csv", "pdf", "report", "download", "dataset", "latex"],
+    "answer": "The Export page lets you choose which simulation case and physical fields (x, y, u, v, p, error) to bundle into a CSV dataset, or select report sections to compile an A4 LaTeX-style verification PDF dossier."
+  },
+  {
+    "id": "page_assistant",
+    "patterns": [
+      "what does ai assistant do",
+      "assistant page",
+      "what can you do",
+      "help"
+    ],
+    "keywords": ["assistant", "chat", "ask", "help", "ai", "questions"],
+    "answer": "The AI Assistant answers questions about AeroTwin pages, PINNs, prediction, warning/critical limits, and live blade telemetry (hottest/coolest blade, average temperature, blades above warning, active alerts, and system status). Voice controls sit in the top bar."
+  },
+  {
+    "id": "page_monitoring",
+    "patterns": [
+      "what does live monitoring do",
+      "live monitoring page",
+      "temperature graph"
+    ],
+    "keywords": ["monitoring", "live", "graph", "chart", "60", "seconds", "blade"],
+    "answer": "Live Monitoring plots a rolling 60-second temperature curve for the selected blade against the yellow warning and red critical threshold lines. Note: the current feed is DEMO data from MockPredictor/TemperatureFeed."
+  },
+  {
+    "id": "page_prediction",
+    "patterns": [
+      "what is prediction",
+      "how does prediction work",
+      "prediction page"
+    ],
+    "keywords": ["prediction", "predict", "forecast", "time", "ahead", "slider"],
+    "answer": "Prediction lets you set spatial inputs (x, y) and time ahead (1–30 minutes) using sliders and click Predict to estimate future blade temperature and plot up to 20 recent predictions. It currently uses DEMO data until the trained PINN model is connected."
+  },
+  {
+    "id": "page_alerts",
+    "patterns": [
+      "how do alerts work",
+      "alerts page",
+      "acknowledge button",
+      "what does acknowledge do"
+    ],
+    "keywords": ["alerts", "alert", "acknowledge", "acknowledged", "history", "bell", "badge"],
+    "answer": "The Alerts page tracks active Warning and Critical blade temperature events in real time. Unacknowledged alerts increment the red bell badge in the top bar; clicking Acknowledge marks an alert as reviewed, dims its row, and updates the active counters."
+  },
+  {
+    "id": "page_profile",
+    "patterns": [
+      "what is profile page",
+      "how to edit profile",
+      "change avatar",
+      "change display name"
+    ],
+    "keywords": ["profile", "avatar", "name", "role", "color", "colour", "initials", "account"],
+    "answer": "Click your profile chip in the top-right header to open your private Profile page (index 9). There you can view your email, created date, and last login, and edit your display name, role, and avatar colour. Each user only sees their own profile."
+  },
+  {
+    "id": "limits_warning_critical",
+    "patterns": [
+      "what do warning and critical mean",
+      "what are the limits",
+      "warning limit",
+      "critical limit",
+      "temperature thresholds"
+    ],
+    "keywords": ["warning", "critical", "danger", "limit", "limits", "threshold", "thresholds", "75", "90", "degrees"],
+    "answer": "In the current DEMO setup, temperatures ≥ 75 °C trigger a Warning (HIGH, amber) and temperatures ≥ 90 °C trigger a Critical (DANGER, crimson/hot pink) alert. Backend config.json may store different production thresholds, which are provisional until confirmed."
+  },
+  {
+    "id": "how_to_use",
+    "patterns": [
+      "how to use the dashboard",
+      "how do i navigate",
+      "getting started",
+      "guided tour"
+    ],
+    "keywords": ["use", "navigate", "navigation", "tour", "start", "sidebar", "theme", "dark", "light", "search"],
+    "answer": "Use the floating left icon rail (hover it to expand labels) or the top search box to jump between pages. Toggle Kovasznay vs Cylinder, dark vs light theme, or reduce motion in the top bar. Click the bell icon for Alerts, your profile chip for Profile, or '?' to launch the Guided Tour."
+  },
+  {
+    "id": "l2_error",
+    "patterns": [
+      "what does l2 error mean",
+      "relative l2",
+      "what is rmse"
+    ],
+    "keywords": ["l2", "rmse", "residual", "accuracy", "reliable"],
+    "answer": "Relative L2 error measures ||u - u*||₂ / ||u*||₂ across the flow field (lower is better; AeroTwin's pass tolerance is < 2.0%). RMSE measures the root mean square pointwise discrepancy across (u, v, p). Both benchmarks currently pass inside their trained collocation domain."
+  }
+]

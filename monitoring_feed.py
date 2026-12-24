@@ -1,3 +1,4 @@
+
 import time
 from collections import deque
 
@@ -36,7 +37,7 @@ class MonitoringFeed(QObject):
             peak=100.0
         )
 
-        # Original configured thresholds
+        # Original configured rotor thresholds
         self.rotor_config = load_config()
 
         # Separate demo configuration
@@ -48,6 +49,7 @@ class MonitoringFeed(QObject):
         self._external_frame_active = False
 
         self._temps = [60.0] * BLADE_COUNT
+
         self._history = [
             deque() for _ in range(BLADE_COUNT)
         ]
@@ -121,38 +123,23 @@ class MonitoringFeed(QObject):
 
     def apply_frame(self, frame):
         """
-        Receive a temperature frame from the rotor visualization module.
+        Safely receive and process a temperature frame
+        from the rotor visualization module.
         """
 
-        if not self._external_frame_active:
-
-            # Stop demo updates before accepting rotor data
-            self._timer.stop()
-
-            self._external_frame_active = True
-
-            # Switch to configured rotor thresholds
-            self.config = self.rotor_config
-
-            # Reset monitoring history for the new source
-            self._prev_state = None
-
-            self.limitsChanged.emit()
+        # Get previous state only for an active external source
+        previous_state = (
+            self._prev_state
+            if self._external_frame_active
+            else None
+        )
 
         previous_alert = (
-            self._prev_state["alert"]
-            if self._prev_state else None
+            previous_state["alert"]
+            if previous_state else None
         )
 
-        # Evaluate the complete 24-blade temperature matrix
-        result, self._prev_state = evaluate_monitor(
-            frame,
-            evaluate,
-            self.config,
-            self._prev_state
-        )
-
-        # Extract one maximum temperature per blade
+        # Extract readings before changing monitoring mode
         readings = frame.feed_readings("max_temp")
 
         if len(readings) != BLADE_COUNT:
@@ -160,11 +147,36 @@ class MonitoringFeed(QObject):
                 "Rotor frame must contain exactly 24 blade readings."
             )
 
+        readings = [float(value) for value in readings]
+
+        # Validate and evaluate using rotor configuration
+        # Invalid data must not stop the demo timer
+        result, new_state = evaluate_monitor(
+            frame,
+            evaluate,
+            self.rotor_config,
+            previous_state
+        )
+
         elapsed = float(frame.time)
 
+        # Switch to external mode only after successful evaluation
+        if not self._external_frame_active:
+
+            self._timer.stop()
+
+            self._external_frame_active = True
+
+            self.config = self.rotor_config
+
+            self.limitsChanged.emit()
+
+        self._prev_state = new_state
+
+        # Update 24 blade temperatures and histories
         for index, temperature in enumerate(readings):
 
-            value = round(float(temperature), 2)
+            value = round(temperature, 2)
 
             self._temps[index] = value
 
@@ -176,7 +188,7 @@ class MonitoringFeed(QObject):
 
             self.reading.emit(index, value)
 
-        # Get the actual hotspot blade from the monitoring result
+        # Identify actual hotspot blade
         hotspot = result["hotspot"]
         blade_index = int(hotspot[0])
 
@@ -184,11 +196,9 @@ class MonitoringFeed(QObject):
 
         if alert is not None and alert["level"] != previous_alert:
 
-            blade_temperature = self._temps[blade_index]
-
             self.backendAlert.emit(
                 blade_index,
-                blade_temperature,
+                self._temps[blade_index],
                 alert["level"].lower()
             )
 

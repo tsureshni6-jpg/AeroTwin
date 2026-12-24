@@ -1,20 +1,21 @@
 import time
 from collections import deque
 
-from PySide6.QtCore import QObject, Signal, Property, Slot, QTimer
+from PySide6.QtCore import (
+    QObject, Signal, Property, Slot, QTimer
+)
 
 from mock_predictor import MockPredictor
 from monitoring_adapter import load_config
 from monitor import evaluate
+from visualization.rotor_model import evaluate_monitor
 
 
-# DEMO SETTINGS – provisional, not real turbine safety limits
 BLADE_COUNT = 24
 UPDATE_MS = 1000
 WARN_LIMIT = 75.0
 DANGER_LIMIT = 90.0
 HISTORY_SECONDS = 120
-
 
 BLADES = [f"Blade_{i + 1:02d}" for i in range(BLADE_COUNT)]
 
@@ -22,40 +23,37 @@ BLADES = [f"Blade_{i + 1:02d}" for i in range(BLADE_COUNT)]
 class MonitoringFeed(QObject):
 
     reading = Signal(int, float)
-
-    # Rithika can connect this signal to raiseFromBackend()
     backendAlert = Signal(int, float, str)
+    limitsChanged = Signal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
 
         self._start = time.time()
 
-        # Demo temperature predictor
         self.predictor = MockPredictor(
             base=60.0,
             peak=100.0
         )
 
-        # Load existing configuration
-        self.config = load_config()
+        # Original configured thresholds
+        self.rotor_config = load_config()
 
-        # DEMO thresholds – override provisional config thresholds
-        self.config["warning_threshold"] = WARN_LIMIT
-        self.config["critical_threshold"] = DANGER_LIMIT
+        # Separate demo configuration
+        self.demo_config = load_config()
+        self.demo_config["warning_threshold"] = WARN_LIMIT
+        self.demo_config["critical_threshold"] = DANGER_LIMIT
+
+        self.config = self.demo_config
+        self._external_frame_active = False
 
         self._temps = [60.0] * BLADE_COUNT
-
         self._history = [
             deque() for _ in range(BLADE_COUNT)
         ]
 
-        # Preserve monitoring state between updates
         self._prev_state = None
 
-        # DEMO COORDINATES:
-        # Temporary 4-row x 6-column layout.
-        # Replace after Karthik provides the actual 3D mesh mapping.
         self.demo_coordinates = [
             (
                 round(2 + row * 16 / 3),
@@ -73,12 +71,13 @@ class MonitoringFeed(QObject):
 
     def _step(self):
 
+        if self._external_frame_active:
+            return
+
         elapsed = time.time() - self._start
 
-        # Generate the 2D temperature grid
         grid = self.predictor.predict_grid(elapsed)
 
-        # Evaluate complete grid using existing monitoring system
         previous_alert = (
             self._prev_state["alert"]
             if self._prev_state else None
@@ -91,7 +90,6 @@ class MonitoringFeed(QObject):
             self._prev_state
         )
 
-        # Extract temperature for each blade using DEMO coordinates
         for index, (row, col) in enumerate(self.demo_coordinates):
 
             value = round(float(grid[row, col]), 2)
@@ -99,7 +97,6 @@ class MonitoringFeed(QObject):
             self._temps[index] = value
 
             history = self._history[index]
-
             history.append((elapsed, value))
 
             while history and history[0][0] < elapsed - HISTORY_SECONDS:
@@ -107,26 +104,95 @@ class MonitoringFeed(QObject):
 
             self.reading.emit(index, value)
 
-        # Convert backend alert to Rithika's requested format
         alert = result["alert"]
 
         if alert is not None and alert["level"] != previous_alert:
 
-            # Select hottest sampled blade for demo alert mapping
             blade_index = max(
                 range(BLADE_COUNT),
                 key=lambda i: self._temps[i]
             )
 
-            blade_temperature = self._temps[blade_index]
+            self.backendAlert.emit(
+                blade_index,
+                self._temps[blade_index],
+                alert["level"].lower()
+            )
 
-            level = alert["level"].lower()
+    def apply_frame(self, frame):
+        """
+        Receive a temperature frame from the rotor visualization module.
+        """
+
+        if not self._external_frame_active:
+
+            # Stop demo updates before accepting rotor data
+            self._timer.stop()
+
+            self._external_frame_active = True
+
+            # Switch to configured rotor thresholds
+            self.config = self.rotor_config
+
+            # Reset monitoring history for the new source
+            self._prev_state = None
+
+            self.limitsChanged.emit()
+
+        previous_alert = (
+            self._prev_state["alert"]
+            if self._prev_state else None
+        )
+
+        # Evaluate the complete 24-blade temperature matrix
+        result, self._prev_state = evaluate_monitor(
+            frame,
+            evaluate,
+            self.config,
+            self._prev_state
+        )
+
+        # Extract one maximum temperature per blade
+        readings = frame.feed_readings("max_temp")
+
+        if len(readings) != BLADE_COUNT:
+            raise ValueError(
+                "Rotor frame must contain exactly 24 blade readings."
+            )
+
+        elapsed = float(frame.time)
+
+        for index, temperature in enumerate(readings):
+
+            value = round(float(temperature), 2)
+
+            self._temps[index] = value
+
+            history = self._history[index]
+            history.append((elapsed, value))
+
+            while history and history[0][0] < elapsed - HISTORY_SECONDS:
+                history.popleft()
+
+            self.reading.emit(index, value)
+
+        # Get the actual hotspot blade from the monitoring result
+        hotspot = result["hotspot"]
+        blade_index = int(hotspot[0])
+
+        alert = result["alert"]
+
+        if alert is not None and alert["level"] != previous_alert:
+
+            blade_temperature = self._temps[blade_index]
 
             self.backendAlert.emit(
                 blade_index,
                 blade_temperature,
-                level
+                alert["level"].lower()
             )
+
+        return result
 
     @Slot(result="QVariantList")
     def snapshot(self):
@@ -146,15 +212,24 @@ class MonitoringFeed(QObject):
         return BLADES
 
     def _warn(self):
-        return WARN_LIMIT
+        return self.config["warning_threshold"]
 
     def _danger(self):
-        return DANGER_LIMIT
+        return self.config["critical_threshold"]
 
     def _start_epoch(self):
         return self._start
 
     names = Property(list, _names, constant=True)
-    warnLimit = Property(float, _warn, constant=True)
-    dangerLimit = Property(float, _danger, constant=True)
-    startEpoch = Property(float, _start_epoch, constant=True)
+
+    warnLimit = Property(
+        float, _warn, notify=limitsChanged
+    )
+
+    dangerLimit = Property(
+        float, _danger, notify=limitsChanged
+    )
+
+    startEpoch = Property(
+        float, _start_epoch, constant=True
+    )

@@ -4,8 +4,32 @@ import QtQuick.Layouts
 import ".."
 import "../components"
 
+ScrollView {
+    id: trainingScroll
+    contentWidth: availableWidth
+    bottomPadding: 24
+    clip: true
+    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+    ScrollBar.vertical: ScrollBar {
+        id: trainVBar
+        policy: ScrollBar.AsNeeded
+        implicitWidth: 6
+        padding: 0
+        background: Item {}
+        contentItem: Rectangle {
+            radius: 3
+            color: trainVBar.pressed ? Theme.accentPrimary
+                 : (trainVBar.hovered ? Theme.textMuted
+                 : (Theme.isDark ? Qt.rgba(1, 1, 1, 0.25) : Qt.rgba(20 / 255.0, 35 / 255.0, 63 / 255.0, 0.22)))
+            opacity: (trainVBar.active || trainVBar.hovered || trainVBar.pressed) ? 0.95 : 0.45
+            Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
+        }
+    }
+
 ColumnLayout {
     id: trainingPage
+    width: trainingScroll.availableWidth
+    height: Math.max(implicitHeight, trainingScroll.availableHeight)
     spacing: 14
 
     property int hoverEpochIdx: 4
@@ -89,18 +113,24 @@ ColumnLayout {
     }
 
     // Top Row: Training Loss Chart + Model Runs Table
-    RowLayout {
+    GridLayout {
+        id: trainingTopGrid
         Layout.fillWidth: true
-        Layout.fillHeight: true
-        Layout.preferredHeight: 62
+        Layout.minimumWidth: 0
+        Layout.fillHeight: trainingScroll.availableWidth >= 900
+        Layout.preferredHeight: trainingScroll.availableWidth >= 900 ? 62 : -1
         Layout.minimumHeight: 210
-        spacing: Theme.sectionGap
+        columns: trainingScroll.availableWidth < 900 ? 1 : 2
+        columnSpacing: Theme.sectionGap
+        rowSpacing: Theme.sectionGap
 
         // Left: Training Loss (Log Scale)
         StatCard {
             Layout.fillWidth: true
-            Layout.preferredWidth: 46
-            Layout.fillHeight: true
+            Layout.minimumWidth: 0
+            Layout.preferredWidth: trainingTopGrid.columns === 1 ? -1 : 46
+            Layout.fillHeight: trainingTopGrid.columns === 2
+            Layout.minimumHeight: 240
             title: "TRAINING LOSS (LOG SCALE)"
             tooltipText: "Logarithmic convergence of Total, PDE, Boundary, and Data loss terms across Adam and L-BFGS phases."
             rightLabel: "Adam + L-BFGS"
@@ -110,8 +140,9 @@ ColumnLayout {
                 spacing: 8
 
                 // Legend
-                Row {
-                    spacing: 14
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 12
                     Repeater {
                         model: [
                             { label: "— TOTAL", color: Theme.accentPurple },
@@ -220,7 +251,7 @@ ColumnLayout {
                     // Hover readout tooltip card inside chart
                     Rectangle {
                         id: epochBox
-                        width: 210
+                        width: Math.min(210, Math.max(150, parent.width - 20))
                         height: 68
                         radius: 8
                         anchors.right: parent.right
@@ -287,8 +318,10 @@ ColumnLayout {
         // Right: Model Runs Table
         StatCard {
             Layout.fillWidth: true
-            Layout.preferredWidth: 54
-            Layout.fillHeight: true
+            Layout.minimumWidth: 0
+            Layout.preferredWidth: trainingTopGrid.columns === 1 ? -1 : 54
+            Layout.fillHeight: trainingTopGrid.columns === 2
+            Layout.minimumHeight: 220
             title: "MODEL RUNS"
             tooltipText: "Select one or more training runs to compare error and residual metrics below."
 
@@ -335,16 +368,17 @@ ColumnLayout {
                 // Column Header
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     Layout.leftMargin: 32
                     Layout.rightMargin: 8
-                    spacing: 8
+                    spacing: 6
 
-                    Text { Layout.preferredWidth: 118; text: "RUN NAME"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Bold }
-                    Text { Layout.preferredWidth: 74;  text: "ARCH";     color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Bold }
-                    Text { Layout.preferredWidth: 52;  text: "EPOCHS";   color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Bold }
-                    Text { Layout.preferredWidth: 60;  text: "L2 ERROR"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Bold }
-                    Text { Layout.preferredWidth: 56;  text: "RMSE";     color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Bold }
-                    Text { Layout.fillWidth: true;     text: "DATE";     color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Bold; horizontalAlignment: Text.AlignRight }
+                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 2.2; elide: Text.ElideRight; text: "RUN NAME"; color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Bold }
+                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.4; elide: Text.ElideRight; text: "ARCH";     color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Bold }
+                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.1; elide: Text.ElideRight; text: "EPOCHS";   color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Bold }
+                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.1; elide: Text.ElideRight; text: "L2";       color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Bold }
+                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.1; elide: Text.ElideRight; text: "RMSE";     color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Bold }
+                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.3; elide: Text.ElideRight; text: "DATE";     color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Bold; horizontalAlignment: Text.AlignRight }
                 }
 
                 Repeater {
@@ -386,9 +420,13 @@ ColumnLayout {
                             }
 
                             RowLayout {
-                                Layout.preferredWidth: 118
-                                spacing: 5
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 0
+                                Layout.preferredWidth: 2.2
+                                spacing: 4
                                 Text {
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
                                     text: modelData.name
                                     color: Theme.textPrimary
                                     font.family: Theme.fontMono
@@ -398,7 +436,7 @@ ColumnLayout {
                                 }
                                 Rectangle {
                                     visible: modelData.best
-                                    width: 34
+                                    width: 32
                                     height: 16
                                     radius: 8
                                     color: Theme.accentAmberSoft
@@ -415,11 +453,11 @@ ColumnLayout {
                                 }
                             }
 
-                            Text { Layout.preferredWidth: 74; text: modelData.arch;   color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: 11 }
-                            Text { Layout.preferredWidth: 52; text: modelData.epochs; color: Theme.textPrimary;   font.family: Theme.fontMono; font.pixelSize: 11; font.weight: Font.DemiBold }
-                            Text { Layout.preferredWidth: 60; text: modelData.l2Str;  color: index === 0 ? Theme.accentAmber : Theme.textPrimary; font.family: Theme.fontMono; font.pixelSize: 11; font.weight: Font.Bold }
-                            Text { Layout.preferredWidth: 56; text: modelData.rmseStr;color: Theme.textPrimary;   font.family: Theme.fontMono; font.pixelSize: 11; font.weight: Font.Medium }
-                            Text { Layout.fillWidth: true;    text: modelData.date;   color: Theme.textMuted;     font.family: Theme.fontMono; font.pixelSize: 10; horizontalAlignment: Text.AlignRight }
+                            Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.4; elide: Text.ElideRight; text: modelData.arch;   color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: 11 }
+                            Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.1; elide: Text.ElideRight; text: modelData.epochs; color: Theme.textPrimary;   font.family: Theme.fontMono; font.pixelSize: 11; font.weight: Font.DemiBold }
+                            Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.1; elide: Text.ElideRight; text: modelData.l2Str;  color: index === 0 ? Theme.accentAmber : Theme.textPrimary; font.family: Theme.fontMono; font.pixelSize: 11; font.weight: Font.Bold }
+                            Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.1; elide: Text.ElideRight; text: modelData.rmseStr;color: Theme.textPrimary;   font.family: Theme.fontMono; font.pixelSize: 11; font.weight: Font.Medium }
+                            Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.3; elide: Text.ElideRight; text: modelData.date;   color: Theme.textMuted;     font.family: Theme.fontMono; font.pixelSize: 10; horizontalAlignment: Text.AlignRight }
                         }
 
                         MouseArea {
@@ -440,7 +478,8 @@ ColumnLayout {
     // Selected Runs Legend Strip
     Item {
         Layout.fillWidth: true
-        Layout.preferredHeight: 34
+        Layout.minimumWidth: 0
+        implicitHeight: legendFlow.implicitHeight + 18
 
         GlassPanel {
             anchors.fill: parent
@@ -448,11 +487,14 @@ ColumnLayout {
             showShadow: false
         }
 
-        Row {
+        Flow {
+            id: legendFlow
             anchors.verticalCenter: parent.verticalCenter
             anchors.left: parent.left
+            anchors.right: parent.right
             anchors.leftMargin: 16
-            spacing: 20
+            anchors.rightMargin: 16
+            spacing: 16
 
             Repeater {
                 model: trainingPage.selectedRuns
@@ -477,13 +519,18 @@ ColumnLayout {
         }
     }
 
-    // Bottom Row: 4 Metric Comparison Bar Charts (proportional height)
-    RowLayout {
+    // Bottom Row: 4 Metric Comparison Bar Charts (2x2 when narrow, 1 col when very narrow)
+    GridLayout {
+        id: trainingBottomGrid
+        readonly property int rowCount: Math.ceil(4 / columns)
         Layout.fillWidth: true
-        Layout.fillHeight: true
-        Layout.preferredHeight: 38
-        Layout.minimumHeight: 140
-        spacing: Theme.sectionGap
+        Layout.minimumWidth: 0
+        Layout.fillHeight: trainingScroll.availableWidth >= 900
+        Layout.preferredHeight: trainingScroll.availableWidth >= 900 ? 38 : -1
+        Layout.minimumHeight: rowCount * 170 + (rowCount - 1) * Theme.sectionGap
+        columns: trainingScroll.availableWidth < 500 ? 1 : (trainingScroll.availableWidth < 900 ? 2 : 4)
+        columnSpacing: Theme.sectionGap
+        rowSpacing: Theme.sectionGap
 
         Repeater {
             model: [
@@ -496,7 +543,11 @@ ColumnLayout {
             delegate: Item {
                 id: barCard
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 Layout.fillHeight: true
+                Layout.minimumHeight: 170
+                implicitHeight: 170
+                clip: true
 
                 property var metricSpec: modelData
 
@@ -511,6 +562,9 @@ ColumnLayout {
                     spacing: 8
 
                     Text {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        elide: Text.ElideRight
                         text: barCard.metricSpec.title
                         color: Theme.textMuted
                         font.family: Theme.fontSans
@@ -520,21 +574,27 @@ ColumnLayout {
                     }
 
                     RowLayout {
+                        id: barsRow
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        spacing: 12
+                        Layout.minimumWidth: 0
+                        spacing: Math.max(4, Math.min(12, Math.floor(barCard.width / 26)))
 
                         Repeater {
                             model: trainingPage.selectedRuns
                             delegate: ColumnLayout {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: true
+                                Layout.minimumWidth: 0
                                 spacing: 4
 
                                 Item { Layout.fillHeight: true }
 
                                 Text {
-                                    Layout.alignment: Qt.AlignHCenter
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    horizontalAlignment: Text.AlignHCenter
+                                    elide: Text.ElideRight
                                     text: Number(modelData[barCard.metricSpec.key]).toFixed(2) + barCard.metricSpec.suffix
                                     color: Theme.textPrimary
                                     font.family: Theme.fontMono
@@ -544,10 +604,11 @@ ColumnLayout {
 
                                 Rectangle {
                                     Layout.alignment: Qt.AlignHCenter
-                                    Layout.preferredWidth: 28
+                                    property real maxBarH: Math.max(16, Math.min(92, barsRow.height - 22))
+                                    Layout.preferredWidth: Math.max(10, Math.min(28, parent.width - 4))
                                     Layout.preferredHeight: Math.max(
-                                        16,
-                                        Math.min(92, (modelData[barCard.metricSpec.key] / barCard.metricSpec.maxVal) * 92)
+                                        10,
+                                        Math.min(maxBarH, (modelData[barCard.metricSpec.key] / barCard.metricSpec.maxVal) * maxBarH)
                                     )
                                     radius: 4
                                     color: modelData.color
@@ -559,4 +620,5 @@ ColumnLayout {
             }
         }
     }
+}
 }

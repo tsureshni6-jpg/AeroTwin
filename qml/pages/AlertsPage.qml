@@ -36,8 +36,32 @@ Item {
 
     Timer { id: bannerTimer; interval: 4000; onTriggered: page.bannerText = "" }
 
-    ColumnLayout {
+    ScrollView {
+        id: alertsScroll
         anchors.fill: parent
+        contentWidth: availableWidth
+        bottomPadding: 24
+        clip: true
+        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+        ScrollBar.vertical: ScrollBar {
+            id: alertsVBar
+            policy: ScrollBar.AsNeeded
+            implicitWidth: 6
+            padding: 0
+            background: Item {}
+            contentItem: Rectangle {
+                radius: 3
+                color: alertsVBar.pressed ? Theme.accentPrimary
+                     : (alertsVBar.hovered ? Theme.textMuted
+                     : (Theme.isDark ? Qt.rgba(1, 1, 1, 0.25) : Qt.rgba(20 / 255.0, 35 / 255.0, 63 / 255.0, 0.22)))
+                opacity: (alertsVBar.active || alertsVBar.hovered || alertsVBar.pressed) ? 0.95 : 0.45
+                Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
+            }
+        }
+
+    ColumnLayout {
+        width: alertsScroll.availableWidth
+        height: Math.max(implicitHeight, alertsScroll.availableHeight)
         spacing: 16
 
         // pop-up banner with slide-down animation & soft red glow on critical alerts
@@ -90,9 +114,12 @@ Item {
         }
 
         // count cards
-        RowLayout {
+        GridLayout {
             Layout.fillWidth: true
-            spacing: 16
+            Layout.minimumWidth: 0
+            columns: alertsScroll.availableWidth < 680 ? 1 : 3
+            columnSpacing: 16
+            rowSpacing: 12
 
             Repeater {
                 model: [
@@ -106,6 +133,7 @@ Item {
                     Behavior on shownCount { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
 
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     Layout.preferredWidth: 1
                     Layout.preferredHeight: 92
 
@@ -161,6 +189,7 @@ Item {
 
             Item {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 Layout.preferredWidth: 1
                 Layout.preferredHeight: 92
 
@@ -173,6 +202,8 @@ Item {
                     anchors.margins: 16
                     spacing: 4
                     Text {
+                        width: parent.width
+                        elide: Text.ElideRight
                         text: "LIMITS (DEMO PLACEHOLDERS)"
                         color: Theme.accentAmber
                         font.family: Theme.fontSans
@@ -200,6 +231,9 @@ Item {
         Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.minimumWidth: 0
+            Layout.minimumHeight: Math.max(220, list.contentHeight + 104)
+            implicitHeight: Math.max(220, list.contentHeight + 104)
 
             GlassPanel {
                 anchors.fill: parent
@@ -227,7 +261,9 @@ Item {
                         model: ["Time", "Blade", "Value", "Level", ""]
                         delegate: Text {
                             Layout.fillWidth: true
-                            Layout.preferredWidth: index === 4 ? 1.2 : 1
+                            Layout.minimumWidth: 0
+                            Layout.preferredWidth: index === 4 ? 120 : 100
+                            elide: Text.ElideRight
                             text: modelData
                             color: Theme.textSecondary
                             font.family: Theme.fontSans
@@ -243,6 +279,8 @@ Item {
                     id: list
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    Layout.minimumHeight: Math.max(120, contentHeight)
+                    interactive: false
                     clip: true
                     spacing: 4
                     model: page.ready ? alertManager.history : []
@@ -256,52 +294,57 @@ Item {
                         font.pixelSize: 13
                     }
 
-                    delegate: RowLayout {
-                        width: list.width
+                    delegate: Item {
+                        width: ListView.view ? ListView.view.width : list.width
                         height: 36
-                        spacing: 8
                         opacity: modelData.acknowledged ? 0.5 : 1.0
 
-                        Text { Layout.fillWidth: true; Layout.preferredWidth: 1; text: modelData.time
-                               color: Theme.textPrimary; font.family: Theme.fontMono; font.pixelSize: 12 }
-                        Text { Layout.fillWidth: true; Layout.preferredWidth: 1; text: modelData.blade
-                               color: Theme.textPrimary; font.family: Theme.fontSans; font.pixelSize: 12 }
-                        Text { Layout.fillWidth: true; Layout.preferredWidth: 1; text: modelData.value.toFixed(1) + " \u00B0C"
-                               color: Theme.textPrimary; font.family: Theme.fontMono; font.pixelSize: 12 }
-                        Text { Layout.fillWidth: true; Layout.preferredWidth: 1; text: modelData.level.toUpperCase()
-                               color: page.levelColor(modelData.level); font.family: Theme.fontSans
-                               font.pixelSize: 12; font.weight: Font.Bold }
+                        RowLayout {
+                            anchors.fill: parent
+                            spacing: 8
 
-                        Item {
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 1.2
-                            Layout.preferredHeight: 28
-                            Rectangle {
-                                anchors.verticalCenter: parent.verticalCenter
-                                width: 110
-                                height: 26
-                                radius: 13
-                                color: modelData.acknowledged ? "transparent" : (ackMouse.containsMouse ? Qt.lighter(Theme.accentSecondary, 1.08) : Theme.accentPurple)
-                                border.width: modelData.acknowledged ? 1 : 0
-                                border.color: Theme.glassBorder
-                                scale: (ackMouse.pressed && !modelData.acknowledged && !Theme.reduceMotion) ? 0.94 : 1.0
-                                Behavior on scale { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easingOut } }
-                                Behavior on color { ColorAnimation { duration: Theme.durationFast } }
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: modelData.acknowledged ? "Acknowledged" : "Acknowledge"
-                                    color: modelData.acknowledged ? Theme.textMuted : "#FFFFFF"
-                                    font.family: Theme.fontSans
-                                    font.pixelSize: 11
-                                    font.weight: Font.Bold
-                                }
-                                MouseArea {
-                                    id: ackMouse
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    enabled: !modelData.acknowledged
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: alertManager.acknowledge(modelData.id)
+                            Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 100; elide: Text.ElideRight; text: modelData.time
+                                   color: Theme.textPrimary; font.family: Theme.fontMono; font.pixelSize: 12 }
+                            Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 100; elide: Text.ElideRight; text: modelData.blade
+                                   color: Theme.textPrimary; font.family: Theme.fontSans; font.pixelSize: 12 }
+                            Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 100; elide: Text.ElideRight; text: modelData.value.toFixed(1) + " \u00B0C"
+                                   color: Theme.textPrimary; font.family: Theme.fontMono; font.pixelSize: 12 }
+                            Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 100; elide: Text.ElideRight; text: modelData.level.toUpperCase()
+                                   color: page.levelColor(modelData.level); font.family: Theme.fontSans
+                                   font.pixelSize: 12; font.weight: Font.Bold }
+
+                            Item {
+                                Layout.fillWidth: true
+                                Layout.minimumWidth: 70
+                                Layout.preferredWidth: 120
+                                Layout.preferredHeight: 28
+                                Rectangle {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: Math.min(110, parent.width)
+                                    height: 26
+                                    radius: 13
+                                    color: modelData.acknowledged ? "transparent" : (ackMouse.containsMouse ? Qt.lighter(Theme.accentSecondary, 1.08) : Theme.accentPurple)
+                                    border.width: modelData.acknowledged ? 1 : 0
+                                    border.color: Theme.glassBorder
+                                    scale: (ackMouse.pressed && !modelData.acknowledged && !Theme.reduceMotion) ? 0.94 : 1.0
+                                    Behavior on scale { NumberAnimation { duration: Theme.durationFast; easing.type: Theme.easingOut } }
+                                    Behavior on color { ColorAnimation { duration: Theme.durationFast } }
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: modelData.acknowledged ? "Acknowledged" : "Acknowledge"
+                                        color: modelData.acknowledged ? Theme.textMuted : "#FFFFFF"
+                                        font.family: Theme.fontSans
+                                        font.pixelSize: 11
+                                        font.weight: Font.Bold
+                                    }
+                                    MouseArea {
+                                        id: ackMouse
+                                        anchors.fill: parent
+                                        hoverEnabled: true
+                                        enabled: !modelData.acknowledged
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: alertManager.acknowledge(modelData.id)
+                                    }
                                 }
                             }
                         }
@@ -309,6 +352,7 @@ Item {
                 }
             }
         }
+    }
     }
 }
 

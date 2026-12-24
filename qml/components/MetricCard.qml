@@ -1,6 +1,5 @@
 import QtQuick
 import QtQuick.Controls.Basic
-import QtQuick.Effects
 import QtQuick.Layouts
 import ".."
 
@@ -18,6 +17,7 @@ Item {
     property bool useLightGradient: false
 
     Layout.fillWidth: true
+    Layout.minimumWidth: 0
     implicitHeight: Theme.metricCardHeight
 
     // Hover lift (-3 px) + subtle press feedback
@@ -106,11 +106,13 @@ Item {
 
         Item { Layout.fillHeight: true; visible: metricCard.detailRows.length === 0 }
 
-        // Primary numeric KPI mode (JetBrains Mono in dark mode; vibrant gradient in light mode)
+        // Primary numeric KPI mode (JetBrains Mono in dark mode; GradientText in light mode)
         Item {
             visible: metricCard.detailRows.length === 0
             Layout.fillWidth: true
-            implicitHeight: valueLabel.implicitHeight
+            implicitHeight: Theme.isDark || !metricCard.useLightGradient
+                ? valueLabel.implicitHeight
+                : gradValueText.implicitHeight
 
             Text {
                 id: valueLabel
@@ -126,47 +128,19 @@ Item {
                 visible: Theme.isDark || !metricCard.useLightGradient
             }
 
-            // Light-mode gradient text mask
-            Item {
+            GradientText {
+                id: gradValueText
                 visible: !Theme.isDark && metricCard.useLightGradient
-                width: Math.min(parent.width, gradValueMaskText.implicitWidth + 2)
-                height: gradValueMaskText.implicitHeight
-
-                Text {
-                    id: gradValueMaskText
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: metricCard.width - Theme.cardPad * 2
-                    text: metricCard.value
-                    color: Theme.onAccentText
-                    font.family: Theme.fontSans
-                    font.pixelSize: Theme.typeValue
-                    font.weight: Theme.weightValue
-                    font.letterSpacing: Theme.spacingValue
-                    elide: Text.ElideRight
-                    layer.enabled: !Theme.isDark && metricCard.useLightGradient
-                    visible: false
-                }
-
-                Rectangle {
-                    id: gradValueFill
-                    anchors.fill: parent
-                    visible: false
-                    gradient: Gradient {
-                        orientation: Gradient.Horizontal
-                        GradientStop { position: 0.0; color: metricCard.lightGradStart }
-                        GradientStop { position: 1.0; color: metricCard.lightGradEnd }
-                    }
-                }
-
-                MultiEffect {
-                    anchors.fill: parent
-                    source: gradValueFill
-                    maskEnabled: true
-                    maskSource: gradValueMaskText
-                    maskThresholdMin: 0.05
-                    maskSpreadAtMin: 0.15
-                }
+                anchors.left: parent.left
+                anchors.right: parent.right
+                text: metricCard.value
+                startColor: metricCard.lightGradStart
+                endColor: metricCard.lightGradEnd
+                fontFamily: Theme.fontSans
+                fontPixelSize: Theme.typeValue
+                fontWeight: Theme.weightValue
+                fontLetterSpacing: Theme.spacingValue
+                elide: Text.ElideRight
             }
         }
 

@@ -1610,7 +1610,7 @@ ApplicationWindow {
                 }
             }
 
-            // StackLayout holding the 9 Pages with calm fade-in + slide-up on switch
+            // StackLayout holding the 10 Pages with calm fade-in + slide-up on switch
             StackLayout {
                 id: pageStack
                 Layout.fillWidth: true
@@ -1618,6 +1618,7 @@ ApplicationWindow {
                 Layout.minimumWidth: 0
                 Layout.minimumHeight: 0
                 Layout.margins: Theme.pageMargin
+                clip: true
                 currentIndex: AppState.currentPage
 
                 transform: Translate {

@@ -76,10 +76,10 @@ ScrollView {
                     anchors.fill: parent
                     spacing: 10
 
-                    // Hero heading: exact Text in dark mode; blue-to-violet gradient italic serif in light mode
+                    // Hero heading: exact Text in dark mode; reliable GradientText in light mode
                     Item {
                         Layout.fillWidth: true
-                        implicitHeight: heroTextDark.implicitHeight
+                        implicitHeight: Theme.isDark ? heroTextDark.implicitHeight : heroTextLight.implicitHeight
 
                         Text {
                             id: heroTextDark
@@ -96,45 +96,21 @@ ScrollView {
                             visible: Theme.isDark
                         }
 
-                        Item {
+                        GradientText {
+                            id: heroTextLight
                             visible: !Theme.isDark
-                            anchors.fill: parent
-
-                            Text {
-                                id: heroTextMask
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                                text: "Physics-Informed\nSurrogate Verification"
-                                color: Theme.onAccentText
-                                font.family: Theme.fontDisplay
-                                font.pixelSize: 23
-                                font.weight: Theme.weightTitle
-                                font.italic: true
-                                lineHeight: 1.18
-                                wrapMode: Text.WordWrap
-                                layer.enabled: !Theme.isDark
-                                visible: false
-                            }
-
-                            Rectangle {
-                                id: heroGradRect
-                                anchors.fill: parent
-                                visible: false
-                                gradient: Gradient {
-                                    orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: Theme.heroGradStart }
-                                    GradientStop { position: 1.0; color: Theme.heroGradEnd }
-                                }
-                            }
-
-                            MultiEffect {
-                                anchors.fill: parent
-                                source: heroGradRect
-                                maskEnabled: true
-                                maskSource: heroTextMask
-                                maskThresholdMin: 0.05
-                                maskSpreadAtMin: 0.15
-                            }
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            text: "Physics-Informed\nSurrogate Verification"
+                            startColor: Theme.heroGradStart
+                            endColor: Theme.heroGradEnd
+                            fontFamily: Theme.fontDisplay
+                            fontPixelSize: 23
+                            fontWeight: Theme.weightTitle
+                            fontItalic: true
+                            lineHeight: 1.18
+                            wrapMode: Text.WordWrap
+                            elide: Text.ElideNone
                         }
                     }
 
@@ -564,8 +540,15 @@ ScrollView {
                             }
                         }
                     }
+                    // Top spacer keeps content clear of AeroCompanion when scrolled to the bottom
                 }
             }
+        }
+
+        // Reserved bottom margin so LIMITATIONS text is never covered by AeroCompanion
+        Item {
+            Layout.fillWidth: true
+            Layout.preferredHeight: aeroCompanion.minimized ? (aeroCompanion.height + 14) : (aeroCompanion.height + 10)
         }
     }
 
@@ -578,13 +561,14 @@ ScrollView {
         y: 8
     }
 
-    // Floating AERO Companion Mascot + "Ask AERO" Button (bottom right)
+    // Floating AERO Companion Mascot + "Ask AERO" Button (bottom right; shrinks to button on narrow widths)
     AeroCompanion {
         id: aeroCompanion
         parent: overviewPage
         z: 110
-        compact: overviewPage.width < 1180 || overviewPage.height < 640
-        x: Math.max(8, overviewPage.width - width - (compact ? 6 : 12))
-        y: Math.max(8, overviewPage.height - height - (compact ? 4 : 8))
+        minimized: overviewPage.width < 900 || overviewPage.height < 560
+        compact: !minimized && (overviewPage.width < 1180 || overviewPage.height < 640)
+        x: Math.max(8, overviewPage.width - width - (minimized ? 8 : (compact ? 6 : 12)))
+        y: Math.max(8, overviewPage.height - height - (minimized ? 8 : (compact ? 4 : 8)))
     }
 }

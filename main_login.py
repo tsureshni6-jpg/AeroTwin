@@ -16,6 +16,7 @@ from bridge.user_profile import UserProfile
 from bridge.assistant_engine import AssistantEngine
 from bridge.voice_bridge import VoiceBridge
 from bridge.voice_assistant import VoiceAssistant
+from bridge.viewer_launcher import ViewerLauncher
 
 # Task 9: Sureshni's monitoring backend. Set USE_BACKEND = False to use the demo feed.
 USE_BACKEND = True
@@ -98,6 +99,9 @@ class AeroTwinApp:
         context.setContextProperty("assistantEngine", self.assistant_engine)
         context.setContextProperty("voiceBridge", self.voice_bridge)
         context.setContextProperty("voiceAssistant", self.voice_assistant)
+        self.viewer_launcher = ViewerLauncher()
+        context.setContextProperty("viewerLauncher", self.viewer_launcher)
+        QApplication.instance().aboutToQuit.connect(self.viewer_launcher.closeViewer)
 
         self.engine.load(QUrl.fromLocalFile(str(BASE / "qml" / "Main.qml")))
         roots = self.engine.rootObjects()

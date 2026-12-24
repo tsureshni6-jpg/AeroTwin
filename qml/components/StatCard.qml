@@ -50,6 +50,10 @@ Item {
 
             Text {
                 visible: card.title.length > 0
+                Layout.fillWidth: false
+                Layout.minimumWidth: 0
+                Layout.maximumWidth: Math.max(60, card.width - card.cardPadding * 2 - 120)
+                elide: Text.ElideRight
                 text: card.title
                 color: Theme.textMuted
                 font.family: Theme.fontSans
@@ -73,6 +77,8 @@ Item {
 
             Text {
                 visible: card.rightLabel.length > 0
+                Layout.maximumWidth: Math.max(80, card.width * 0.45)
+                elide: Text.ElideRight
                 text: card.rightLabel
                 color: card.rightLabelColor
                 font.family: Theme.fontSans

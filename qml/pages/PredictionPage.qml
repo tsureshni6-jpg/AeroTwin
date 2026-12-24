@@ -34,6 +34,33 @@ Item {
                                        : predicted >= warnLimit ? "HIGH"
                                        : "NORMAL"
 
+    function computeYAxis(lo, hi) {
+        if (!isFinite(lo) || !isFinite(hi))
+            return { min: 40, max: 110, step: 10 }
+        var span = hi - lo
+        if (span < 1) span = Math.max(10, Math.abs(hi) * 0.2)
+        var pad = span * 0.1
+        var rawMin = lo - pad
+        var rawMax = hi + pad
+        var niceSteps = [1, 2, 5, 10, 20, 50, 100]
+        var step = niceSteps[niceSteps.length - 1]
+        for (var i = 0; i < niceSteps.length; ++i) {
+            var s = niceSteps[i]
+            var lines = (Math.ceil(rawMax / s) - Math.floor(rawMin / s)) + 1
+            if (lines <= 8) {
+                step = s
+                break
+            }
+        }
+        var minV = Math.floor(rawMin / step) * step
+        var maxV = Math.ceil(rawMax / step) * step
+        if (maxV <= minV) maxV = minV + step
+        return { min: minV, max: maxV, step: step }
+    }
+
+    onWarnLimitChanged: chart.requestPaint()
+    onCritLimitChanged: chart.requestPaint()
+
     function runPredict() {
         page.running = true
         page.errorText = ""
@@ -82,13 +109,16 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
             Text {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                elide: Text.ElideRight
                 text: ls.title
                 color: Theme.textSecondary
                 font.family: Theme.fontSans
                 font.pixelSize: 12
             }
-            Item { Layout.fillWidth: true }
             Text {
                 text: ls.valueText
                 color: Theme.accentCyan
@@ -132,14 +162,45 @@ Item {
     }
 
     // ---------- layout ----------
-    RowLayout {
+    ScrollView {
+        id: predScroll
         anchors.fill: parent
-        spacing: 18
+        contentWidth: availableWidth
+        bottomPadding: 24
+        clip: true
+        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+        ScrollBar.vertical: ScrollBar {
+            id: predVBar
+            policy: ScrollBar.AsNeeded
+            implicitWidth: 6
+            padding: 0
+            background: Item {}
+            contentItem: Rectangle {
+                radius: 3
+                color: predVBar.pressed ? Theme.accentPrimary
+                     : (predVBar.hovered ? Theme.textMuted
+                     : (Theme.isDark ? Qt.rgba(1, 1, 1, 0.25) : Qt.rgba(20 / 255.0, 35 / 255.0, 63 / 255.0, 0.22)))
+                opacity: (predVBar.active || predVBar.hovered || predVBar.pressed) ? 0.95 : 0.45
+                Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
+            }
+        }
+
+    GridLayout {
+        id: predGrid
+        width: predScroll.availableWidth
+        height: Math.max(implicitHeight, predScroll.availableHeight)
+        columns: predScroll.availableWidth < 900 ? 1 : 2
+        columnSpacing: 18
+        rowSpacing: 18
 
         // LEFT: inputs
         Item {
-            Layout.preferredWidth: 300
-            Layout.fillHeight: true
+            Layout.fillWidth: predGrid.columns === 1
+            Layout.preferredWidth: predGrid.columns === 1 ? -1 : 300
+            Layout.minimumWidth: 0
+            Layout.fillHeight: predGrid.columns === 2
+            implicitHeight: inputsCol.implicitHeight + 36
+            Layout.minimumHeight: inputsCol.implicitHeight + 36
 
             GlassPanel {
                 anchors.fill: parent
@@ -147,11 +208,15 @@ Item {
             }
 
             ColumnLayout {
+                id: inputsCol
                 anchors.fill: parent
                 anchors.margins: 18
                 spacing: 12
 
                 Text {
+                    Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    elide: Text.ElideRight
                     text: "INPUTS"
                     color: Theme.textMuted
                     font.family: Theme.fontSans
@@ -240,13 +305,17 @@ Item {
         // RIGHT: result + chart
         ColumnLayout {
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            Layout.fillHeight: predGrid.columns === 2
+            Layout.minimumWidth: 0
             spacing: 18
 
             // Result card
             Item {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 130
+                Layout.minimumWidth: 0
+                implicitHeight: resultCol.implicitHeight + 36
+                Layout.preferredHeight: Math.max(130, resultCol.implicitHeight + 36)
+                Layout.minimumHeight: resultCol.implicitHeight + 36
 
                 GlassPanel {
                     anchors.fill: parent
@@ -254,13 +323,22 @@ Item {
                 }
 
                 ColumnLayout {
+                    id: resultCol
                     anchors.fill: parent
                     anchors.margins: 18
-                    spacing: 4
+                    spacing: 6
 
-                    RowLayout {
+                    GridLayout {
                         Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        columns: resultCol.width < 400 ? 1 : 2
+                        columnSpacing: 12
+                        rowSpacing: 4
+
                         Text {
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            wrapMode: Text.WordWrap
                             text: "PREDICTED TEMPERATURE"
                             color: Theme.textMuted
                             font.family: Theme.fontSans
@@ -268,9 +346,12 @@ Item {
                             font.weight: Font.Bold
                             font.letterSpacing: 1.1
                         }
-                        Item { Layout.fillWidth: true }
                         Text {
                             visible: page.isDemo
+                            Layout.fillWidth: true
+                            Layout.minimumWidth: 0
+                            horizontalAlignment: resultCol.width < 400 ? Text.AlignLeft : Text.AlignRight
+                            wrapMode: Text.WordWrap
                             text: "● DEMO DATA  |  Unit to be confirmed"
                             color: Theme.accentAmber
                             font.family: Theme.fontSans
@@ -280,6 +361,9 @@ Item {
                     }
 
                     Text {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        elide: Text.ElideRight
                         text: page.hasResult ? page.shownPredicted.toFixed(1) + " °" + page.unit : "--- °C"
                         color: page.statusColor
                         font.family: Theme.fontMono
@@ -289,6 +373,9 @@ Item {
                     }
 
                     Text {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        wrapMode: Text.WordWrap
                         text: page.statusText
                         color: page.statusColor
                         font.family: Theme.fontSans
@@ -302,6 +389,10 @@ Item {
             Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
+                Layout.minimumWidth: 0
+                Layout.minimumHeight: 240
+                Layout.preferredHeight: predGrid.columns === 1 ? 260 : -1
+                clip: true
 
                 GlassPanel {
                     anchors.fill: parent
@@ -314,6 +405,9 @@ Item {
                     spacing: 8
 
                     Text {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        wrapMode: Text.WordWrap
                         text: "PREDICTED TEMPERATURE PER CLICK"
                         color: Theme.textMuted
                         font.family: Theme.fontSans
@@ -343,7 +437,7 @@ Item {
                             onPositionChanged: function(mouse) {
                                 var data = page.history
                                 if (data.length === 0) { chart.hoverIdx = -1; return }
-                                var padL = 44, padR = 12
+                                var padL = 48, padR = 12
                                 var w = width - padL - padR
                                 var slots = 20
                                 var best = -1, bestDist = 20
@@ -371,15 +465,20 @@ Item {
                             var ctx = getContext("2d")
                             ctx.reset()
 
-                            var padL = 44, padR = 12, padT = 12, padB = 24
+                            var padL = 48, padR = 12, padT = 12, padB = 24
                             var w = width - padL - padR
                             var h = height - padT - padB
                             var data = page.history
-                            var minV = 40
-                            var maxV = Math.max(110, page.critLimit + 10)
-                            for (var i = 0; i < data.length; i++)
-                                maxV = Math.max(maxV, data[i] + 10)
-                            maxV = Math.ceil(maxV / 10) * 10
+                            var lo = Math.min(page.warnLimit, page.critLimit)
+                            var hi = Math.max(page.warnLimit, page.critLimit)
+                            for (var i = 0; i < data.length; i++) {
+                                if (data[i] < lo) lo = data[i]
+                                if (data[i] > hi) hi = data[i]
+                            }
+                            var ax = page.computeYAxis(lo, hi)
+                            var minV = ax.min
+                            var maxV = ax.max
+                            var step = ax.step
 
                             function yPos(v) { return padT + h - (v - minV) / (maxV - minV) * h }
 
@@ -387,15 +486,17 @@ Item {
                             ctx.font = "11px sans-serif"
                             ctx.lineWidth = 1
                             ctx.setLineDash([])
-                            for (var v = minV; v <= maxV; v += 10) {
+                            ctx.textAlign = "right"
+                            for (var v = minV; v <= maxV + 0.001; v += step) {
                                 ctx.strokeStyle = Theme.isDark ? Theme.cardBorder : Theme.chartGridLight
                                 ctx.beginPath()
                                 ctx.moveTo(padL, yPos(v))
                                 ctx.lineTo(padL + w, yPos(v))
                                 ctx.stroke()
                                 ctx.fillStyle = Theme.textMuted
-                                ctx.fillText(v, 8, yPos(v) + 4)
+                                ctx.fillText(Math.round(v), padL - 8, yPos(v) + 4)
                             }
+                            ctx.textAlign = "left"
 
                             // limit lines
                             ctx.setLineDash([6, 4])
@@ -466,5 +567,6 @@ Item {
                 }
             }
         }
+    }
     }
 }

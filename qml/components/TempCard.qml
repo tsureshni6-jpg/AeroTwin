@@ -7,7 +7,7 @@ Item {
     property real temperature: 0
     property real warnLimit: 75
     property real dangerLimit: 90
-    property real maxScale: 120
+    property real maxScale: Math.max(1, dangerLimit * 1.2)
 
     readonly property bool isDanger: shown >= dangerLimit
     readonly property bool isWarn: shown >= warnLimit && !isDanger

@@ -4,9 +4,19 @@ import QtQuick.Layouts
 import ".."
 import "../components"
 
-RowLayout {
+ScrollView {
+    id: exportScroll
+    contentWidth: availableWidth
+    clip: true
+    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+
+GridLayout {
     id: exportPage
-    spacing: 16
+    width: exportScroll.availableWidth
+    height: Math.max(implicitHeight, exportScroll.height)
+    columns: exportScroll.availableWidth < 820 ? 1 : 2
+    columnSpacing: 16
+    rowSpacing: 16
 
     property var fieldItems: [
         { key: "x",     desc: "Streamwise" },
@@ -72,12 +82,14 @@ RowLayout {
     // LEFT CARD: CSV EXPORT
     StatCard {
         Layout.fillWidth: true
-        Layout.preferredWidth: 55
-        Layout.fillHeight: true
+        Layout.minimumWidth: 0
+        Layout.preferredWidth: exportPage.columns === 1 ? -1 : 55
+        Layout.fillHeight: exportPage.columns === 2
+        Layout.minimumHeight: 380
         title: "CSV EXPORT"
         tooltipText: "Export predicted and analytical collocation fields as a comma-separated dataset."
         rightLabel: (AppState.isCylinder ? "24,576 rows · " : "16,384 rows · ")
-                    + ((activeFieldCount * (AppState.isCylinder ? 0.42 : 0.3)).toFixed(1)) + " MB"
+                    + ((exportPage.activeFieldCount * (AppState.isCylinder ? 0.42 : 0.3)).toFixed(1)) + " MB"
         rightLabelColor: Theme.accentAmber
 
         bodyContent: ColumnLayout {
@@ -222,7 +234,7 @@ RowLayout {
 
                 GridLayout {
                     Layout.fillWidth: true
-                    columns: 3
+                    columns: exportScroll.availableWidth < 500 ? 2 : 3
                     columnSpacing: 10
                     rowSpacing: 10
 
@@ -347,8 +359,10 @@ RowLayout {
     // RIGHT CARD: ONE-CLICK PDF REPORT
     StatCard {
         Layout.fillWidth: true
-        Layout.preferredWidth: 45
-        Layout.fillHeight: true
+        Layout.minimumWidth: 0
+        Layout.preferredWidth: exportPage.columns === 1 ? -1 : 45
+        Layout.fillHeight: exportPage.columns === 2
+        Layout.minimumHeight: 360
         title: "ONE-CLICK PDF REPORT"
         tooltipText: "Compile an A4 LaTeX-formatted verification dossier with plots, metrics, and AI diagnostics."
         rightLabel: "A4 · LaTeX Layout"
@@ -576,4 +590,5 @@ RowLayout {
             }
         }
     }
+}
 }

@@ -46,14 +46,43 @@ Item {
         AppState.probeNormY = Math.max(0.0, Math.min(1.0, ny))
     }
 
-    RowLayout {
+    ScrollView {
+        id: flowScroll
         anchors.fill: parent
-        spacing: 16
+        contentWidth: availableWidth
+        bottomPadding: 24
+        clip: true
+        ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+        ScrollBar.vertical: ScrollBar {
+            id: flowVBar
+            policy: ScrollBar.AsNeeded
+            implicitWidth: 6
+            padding: 0
+            background: Item {}
+            contentItem: Rectangle {
+                radius: 3
+                color: flowVBar.pressed ? Theme.accentPrimary
+                     : (flowVBar.hovered ? Theme.textMuted
+                     : (Theme.isDark ? Qt.rgba(1, 1, 1, 0.25) : Qt.rgba(20 / 255.0, 35 / 255.0, 63 / 255.0, 0.22)))
+                opacity: (flowVBar.active || flowVBar.hovered || flowVBar.pressed) ? 0.95 : 0.45
+                Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
+            }
+        }
+
+    GridLayout {
+        id: flowGrid
+        width: flowScroll.availableWidth
+        height: Math.max(implicitHeight, flowScroll.availableHeight)
+        columns: flowScroll.availableWidth < 820 ? 1 : 2
+        columnSpacing: 16
+        rowSpacing: 16
 
         // Left: Main Spatial Flow Plot Card
         StatCard {
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            Layout.fillHeight: flowGrid.columns === 2
+            Layout.minimumWidth: 0
+            Layout.minimumHeight: flowGrid.columns === 1 ? 320 : 340
             title: (AppState.flowFieldMode === "Pressure p" ? "PRESSURE FIELD P · " : "VELOCITY MAGNITUDE |U| · ")
                    + (AppState.isCylinder ? "CYLINDER RE = 100" : "KOVASZNAY RE = 40")
             tooltipText: "Interactive 2D surrogate field rendered in perceptual Viridis colormap. Click anywhere to probe."
@@ -250,17 +279,27 @@ Item {
                 }
 
                 // Plot Domain Footer
-                RowLayout {
+                GridLayout {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    columns: flowScroll.availableWidth < 600 ? 1 : 2
+                    columnSpacing: 12
+                    rowSpacing: 2
                     Text {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        elide: Text.ElideRight
                         text: "Domain: x ∈ [" + AppState.domainXMin.toFixed(2) + ", " + AppState.domainXMax.toFixed(2)
                               + "], y ∈ [" + AppState.domainYMin.toFixed(2) + ", " + AppState.domainYMax.toFixed(2) + "]"
                         color: Theme.textMuted
                         font.family: Theme.fontMono
                         font.pixelSize: 11
                     }
-                    Item { Layout.fillWidth: true }
                     Text {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        horizontalAlignment: flowScroll.availableWidth < 600 ? Text.AlignLeft : Text.AlignRight
+                        elide: Text.ElideRight
                         text: "Click plot to sample point probe"
                         color: Theme.textMuted
                         font.family: Theme.fontSans
@@ -272,14 +311,17 @@ Item {
 
         // Right: Probe History Card
         StatCard {
-            Layout.preferredWidth: 285
-            Layout.minimumWidth: 245
-            Layout.fillHeight: true
+            Layout.fillWidth: flowGrid.columns === 1
+            Layout.preferredWidth: flowGrid.columns === 1 ? -1 : 285
+            Layout.minimumWidth: flowGrid.columns === 1 ? 0 : 200
+            Layout.fillHeight: flowGrid.columns === 2
+            Layout.minimumHeight: probeBodyCol.implicitHeight + 68
             title: "PROBE HISTORY"
             tooltipText: "Last 5 sampled domain points. Click any item to jump the probe crosshair back to that location."
             rightLabel: "LAST 5 POINTS"
 
             bodyContent: ColumnLayout {
+                id: probeBodyCol
                 anchors.fill: parent
                 spacing: 10
 
@@ -368,5 +410,6 @@ Item {
                 }
             }
         }
+    }
     }
 }

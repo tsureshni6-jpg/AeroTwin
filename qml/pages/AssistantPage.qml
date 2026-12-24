@@ -4,9 +4,11 @@ import QtQuick.Layouts
 import ".."
 import "../components"
 
-RowLayout {
+GridLayout {
     id: assistantPage
-    spacing: 16
+    columns: width < 820 ? 1 : 2
+    columnSpacing: 16
+    rowSpacing: 16
 
     readonly property bool hasEngine: (typeof assistantEngine !== "undefined" && assistantEngine !== null)
     readonly property bool hasVoice: (typeof voiceBridge !== "undefined" && voiceBridge !== null)
@@ -157,8 +159,10 @@ RowLayout {
     // LEFT: CHAT RESEARCH ASSISTANT CARD
     Item {
         Layout.fillWidth: true
-        Layout.preferredWidth: 67
+        Layout.minimumWidth: 0
+        Layout.preferredWidth: assistantPage.columns === 1 ? -1 : 67
         Layout.fillHeight: true
+        Layout.minimumHeight: 280
 
         GlassPanel {
             anchors.fill: parent
@@ -774,9 +778,11 @@ RowLayout {
 
     // RIGHT: AERO VOICE ORB + CONTROLS + CONTEXT
     StatCard {
-        Layout.preferredWidth: 285
-        Layout.minimumWidth: 245
-        Layout.fillHeight: true
+        Layout.fillWidth: assistantPage.columns === 1
+        Layout.preferredWidth: assistantPage.columns === 1 ? -1 : 285
+        Layout.minimumWidth: assistantPage.columns === 1 ? 0 : 210
+        Layout.fillHeight: assistantPage.columns === 2
+        Layout.preferredHeight: assistantPage.columns === 1 ? 240 : -1
         title: "AERO VOICE & CONTEXT"
         tooltipText: "Hands-free Aero voice orb, wake-word controls, and synchronized validation context."
         rightLabel: assistantPage.aeroState === "OFF" ? "IDLE" : "ACTIVE"

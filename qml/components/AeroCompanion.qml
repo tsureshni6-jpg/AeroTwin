@@ -8,6 +8,7 @@ Item {
     // Public API: "ready" | "listening" | "thinking" | "speaking"
     property string state: "ready"
     property bool compact: false
+    property bool minimized: false
 
     readonly property bool hasVoiceAssistant: (typeof voiceAssistant !== "undefined" && voiceAssistant !== null)
     readonly property bool hasAssistantEngine: (typeof assistantEngine !== "undefined" && assistantEngine !== null)
@@ -27,8 +28,8 @@ Item {
     }
 
     readonly property real robotScale: compact ? 0.72 : 0.92
-    implicitWidth: compact ? 170 : 210
-    implicitHeight: compact ? 116 : 148
+    implicitWidth: minimized ? (askBtnWrap.width + 4) : (compact ? 170 : 210)
+    implicitHeight: minimized ? (askBtnWrap.height + 4) : (compact ? 116 : 148)
 
     function mapVoiceState(raw) {
         var s = String(raw || "").toUpperCase()
@@ -141,6 +142,7 @@ Item {
     // Small state pill (Ready / Listening / Thinking / Speaking) tucked top-left of badge
     Rectangle {
         id: statePill
+        visible: !companion.minimized
         anchors.right: heroBadge.left
         anchors.rightMargin: 6
         anchors.verticalCenter: heroBadge.verticalCenter
@@ -175,6 +177,7 @@ Item {
     // "AERO / Your AI Assistant" glass badge above the robot
     Rectangle {
         id: heroBadge
+        visible: !companion.minimized
         anchors.right: parent.right
         anchors.top: parent.top
         width: badgeCol.implicitWidth + 18
@@ -222,6 +225,7 @@ Item {
     // Original QML Robot Mascot (clickable -> opens AssistantPage)
     Item {
         id: robotArea
+        visible: !companion.minimized
         anchors.right: parent.right
         anchors.rightMargin: companion.compact ? 6 : 10
         anchors.bottom: parent.bottom
@@ -524,12 +528,12 @@ Item {
     // "Ask AERO" Pill Button (deep indigo-blue gradient #3340C8 -> #5B54E8)
     Item {
         id: askBtnWrap
-        anchors.right: robotArea.left
-        anchors.rightMargin: companion.compact ? 6 : 8
+        anchors.right: companion.minimized ? parent.right : robotArea.left
+        anchors.rightMargin: companion.minimized ? 2 : (companion.compact ? 6 : 8)
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: companion.compact ? 6 : 10
-        width: askRow.implicitWidth + (companion.compact ? 22 : 28)
-        height: companion.compact ? 32 : 38
+        anchors.bottomMargin: companion.minimized ? 2 : (companion.compact ? 6 : 10)
+        width: askRow.implicitWidth + (companion.minimized ? 24 : (companion.compact ? 22 : 28))
+        height: companion.minimized ? 36 : (companion.compact ? 32 : 38)
 
         transform: Translate {
             y: (askMouse.containsMouse && !Theme.reduceMotion) ? -2 : 0

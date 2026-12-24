@@ -119,13 +119,15 @@ ScrollView {
                 // Identity Info
                 ColumnLayout {
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
                     spacing: 5
 
-                    RowLayout {
+                    Flow {
                         Layout.fillWidth: true
                         spacing: 10
 
                         Text {
+                            width: Math.min(implicitWidth, Math.max(80, parent.width - roleBadge.width - 14))
                             text: profilePage.draftName.trim().length > 0 ? profilePage.draftName.trim() : "Operator"
                             color: Theme.textPrimary
                             font.family: Theme.fontDisplay
@@ -136,6 +138,7 @@ ScrollView {
                         }
 
                         Rectangle {
+                            id: roleBadge
                             height: 24
                             implicitWidth: roleBadgeTxt.implicitWidth + 20
                             radius: 12
@@ -165,7 +168,8 @@ ScrollView {
                         elide: Text.ElideRight
                     }
 
-                    RowLayout {
+                    Flow {
+                        Layout.fillWidth: true
                         Layout.topMargin: 6
                         spacing: 24
 

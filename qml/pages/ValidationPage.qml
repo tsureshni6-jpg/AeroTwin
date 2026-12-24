@@ -4,8 +4,32 @@ import QtQuick.Layouts
 import ".."
 import "../components"
 
+ScrollView {
+    id: validationScroll
+    contentWidth: availableWidth
+    bottomPadding: 24
+    clip: true
+    ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+    ScrollBar.vertical: ScrollBar {
+        id: valVBar
+        policy: ScrollBar.AsNeeded
+        implicitWidth: 6
+        padding: 0
+        background: Item {}
+        contentItem: Rectangle {
+            radius: 3
+            color: valVBar.pressed ? Theme.accentPrimary
+                 : (valVBar.hovered ? Theme.textMuted
+                 : (Theme.isDark ? Qt.rgba(1, 1, 1, 0.25) : Qt.rgba(20 / 255.0, 35 / 255.0, 63 / 255.0, 0.22)))
+            opacity: (valVBar.active || valVBar.hovered || valVBar.pressed) ? 0.95 : 0.45
+            Behavior on opacity { NumberAnimation { duration: Theme.durationFast } }
+        }
+    }
+
 ColumnLayout {
     id: validationPage
+    width: validationScroll.availableWidth
+    height: Math.max(implicitHeight, validationScroll.availableHeight)
     spacing: 16
 
     readonly property var syncSample: AppState.sampleField(AppState.probeNormX, AppState.probeNormY)
@@ -13,16 +37,19 @@ ColumnLayout {
     // Top Card: Spatial Field Comparison
     StatCard {
         Layout.fillWidth: true
-        Layout.fillHeight: true
-        Layout.minimumHeight: 290
+        Layout.minimumWidth: 0
+        Layout.fillHeight: validationScroll.availableWidth >= 860
+        Layout.minimumHeight: validationScroll.availableWidth < 860 ? 680 : 300
         title: "SPATIAL FIELD COMPARISON · " + (AppState.isCylinder ? "CYLINDER RE = 100" : "KOVASZNAY RE = 40")
         tooltipText: "Side-by-side comparison of Ground Truth, PINN Prediction, and pointwise absolute error with synced crosshairs."
         rightLabel: "Synced crosshair active"
         rightLabelColor: Theme.textMuted
 
-        bodyContent: RowLayout {
+        bodyContent: GridLayout {
             anchors.fill: parent
-            spacing: 14
+            columns: validationScroll.availableWidth < 860 ? 1 : 3
+            columnSpacing: 14
+            rowSpacing: 14
 
             // 1. Reference (Ground Truth)
             ColumnLayout {
@@ -52,6 +79,7 @@ ColumnLayout {
                 FlowFieldCanvas {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    Layout.minimumHeight: validationScroll.availableWidth < 860 ? 180 : 140
                     colormap: "viridis"
                     isCylinder: AppState.isCylinder
                     isPrediction: false
@@ -102,6 +130,7 @@ ColumnLayout {
                     FlowFieldCanvas {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+                        Layout.minimumHeight: validationScroll.availableWidth < 860 ? 180 : 140
                         colormap: "viridis"
                         isCylinder: AppState.isCylinder
                         isPrediction: true
@@ -188,6 +217,7 @@ ColumnLayout {
                     FlowFieldCanvas {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
+                        Layout.minimumHeight: validationScroll.availableWidth < 860 ? 180 : 140
                         colormap: "error"
                         isCylinder: AppState.isCylinder
                         showCrosshair: true
@@ -245,9 +275,15 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 10
 
-        RowLayout {
+        GridLayout {
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            columns: validationScroll.availableWidth < 680 ? 1 : 2
+            columnSpacing: 12
+            rowSpacing: 4
             Text {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
                 text: "METRICS PANEL"
                 color: Theme.textMuted
                 font.family: Theme.fontSans
@@ -255,8 +291,11 @@ ColumnLayout {
                 font.weight: Font.DemiBold
                 font.letterSpacing: 0.7
             }
-            Item { Layout.fillWidth: true }
             Text {
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                horizontalAlignment: validationScroll.availableWidth < 680 ? Text.AlignLeft : Text.AlignRight
+                wrapMode: Text.WordWrap
                 text: "Tolerance: L2 < 2.0% · Residual < 1e-4 · BC < 2e-3"
                 color: Theme.textMuted
                 font.family: Theme.fontMono
@@ -264,9 +303,12 @@ ColumnLayout {
             }
         }
 
-        RowLayout {
+        GridLayout {
             Layout.fillWidth: true
-            spacing: 14
+            Layout.minimumWidth: 0
+            columns: validationScroll.availableWidth < 500 ? 1 : (validationScroll.availableWidth < 820 ? 2 : 4)
+            columnSpacing: 14
+            rowSpacing: 12
 
             MetricCard {
                 title: "RMSE"
@@ -306,4 +348,5 @@ ColumnLayout {
             }
         }
     }
+}
 }

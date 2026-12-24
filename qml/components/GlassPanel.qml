@@ -24,53 +24,6 @@ Item {
     property real shadowOpacity: hovered ? 0.85 : 0.55
     property bool clipContent: false
 
-    // Internal computed sourceRect mapped to glassSource coordinates
-    property rect _bgRect: Qt.rect(0, 0, 1, 1)
-    readonly property bool _canBlur: panel.blurEnabled
-        && panel.glassSource !== null
-        && panel.width > 1
-        && panel.height > 1
-        && panel.visible
-
-    function refreshBlur() {
-        if (!panel._canBlur || !panel.glassSource)
-            return
-        var pt = panel.mapToItem(panel.glassSource, 0, 0)
-        var rx = Math.max(0, Math.min(panel.glassSource.width - 1, pt.x))
-        var ry = Math.max(0, Math.min(panel.glassSource.height - 1, pt.y))
-        var rw = Math.max(1, Math.min(panel.glassSource.width - rx, panel.width))
-        var rh = Math.max(1, Math.min(panel.glassSource.height - ry, panel.height))
-        panel._bgRect = Qt.rect(rx, ry, rw, rh)
-        blurSource.scheduleUpdate()
-    }
-
-    onXChanged: blurDebounce.restart()
-    onYChanged: blurDebounce.restart()
-    onWidthChanged: blurDebounce.restart()
-    onHeightChanged: blurDebounce.restart()
-    onVisibleChanged: if (visible) blurDebounce.restart()
-    onGlassSourceChanged: blurDebounce.restart()
-    Component.onCompleted: blurDebounce.restart()
-
-    Connections {
-        target: Theme
-        function onIsDarkChanged() { blurDebounce.restart() }
-        function onGlassBlurEnabledChanged() { if (Theme.glassBlurEnabled) blurDebounce.restart() }
-    }
-
-    Connections {
-        target: panel.glassSource
-        function onWidthChanged() { blurDebounce.restart() }
-        function onHeightChanged() { blurDebounce.restart() }
-    }
-
-    Timer {
-        id: blurDebounce
-        interval: 16
-        repeat: false
-        onTriggered: panel.refreshBlur()
-    }
-
     // Soft outer drop shadow (exact existing behavior in dark mode)
     Rectangle {
         visible: panel.showShadow && Theme.isDark
@@ -89,7 +42,7 @@ Item {
         Behavior on opacity { NumberAnimation { duration: Theme.durationNormal; easing.type: Theme.easingOut } }
     }
 
-    // Light-mode-only soft blue-violet blurred shadow (blur 30, offset y 8)
+    // Light-mode-only soft blue-violet blurred shadow (solid shape, never reads stale background)
     Item {
         visible: panel.showShadow && !Theme.isDark && panel.width > 1 && panel.height > 1
         z: -2
@@ -119,48 +72,7 @@ Item {
         }
     }
 
-    // Offscreen rounded mask for crisp frosted clipping
-    Item {
-        id: maskContainer
-        anchors.fill: parent
-        visible: false
-        layer.enabled: panel._canBlur
-
-        Rectangle {
-            anchors.fill: parent
-            radius: panel.radius
-            color: Theme.onAccentText
-        }
-    }
-
-    // Capture the exact region of the background behind this panel (static update for smooth laptop FPS)
-    ShaderEffectSource {
-        id: blurSource
-        visible: false
-        sourceItem: panel._canBlur ? panel.glassSource : null
-        sourceRect: panel._bgRect
-        live: false
-        smooth: true
-    }
-
-    // Real frosted blur behind the translucent fill (falls back cleanly when _canBlur is false)
-    MultiEffect {
-        id: frostedBlur
-        visible: panel._canBlur
-        anchors.fill: parent
-        source: blurSource
-        autoPaddingEnabled: false
-        blurEnabled: true
-        blur: panel.blurStrength
-        blurMax: panel.blurRadius
-        maskEnabled: true
-        maskSource: maskContainer
-        maskSpreadAtMin: 0.0
-        maskThresholdMin: 0.5
-        z: -1
-    }
-
-    // Translucent glass surface fill + 1 px soft light border
+    // Translucent glass surface fill + 1 px soft light border (no stale per-panel background blur)
     Rectangle {
         id: glassSurface
         anchors.fill: parent

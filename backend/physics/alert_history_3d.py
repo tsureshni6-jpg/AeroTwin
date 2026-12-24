@@ -1,6 +1,8 @@
 import pandas as pd
 from pathlib import Path
 from datetime import datetime
+import math
+
 
 ALERT_FILE = Path("data/alert_history_3d.csv")
 
@@ -23,23 +25,87 @@ ALERT_COLUMNS = [
 ]
 
 
-# 1. Save alert history
+# 1. Validate numeric values
+def validate_number(value, field_name):
+
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"Invalid {field_name} value.")
+
+    if not math.isfinite(number):
+        raise ValueError(f"{field_name} must be finite.")
+
+    return number
+
+
+# 2. Save alert history
 def save_alert(alert):
 
+    if not isinstance(alert, dict):
+        raise ValueError("Alert must be a dictionary.")
+
+    status = str(alert.get("status", "")).strip().upper()
+
+    if status not in {"NORMAL", "WARNING", "CRITICAL"}:
+        raise ValueError("Invalid alert status.")
+
+    temperature = validate_number(
+        alert.get("temperature"),
+        "Temperature"
+    )
+
+    risk_score = validate_number(
+        alert.get("risk_score"),
+        "Risk score"
+    )
+
+    if not 0 <= risk_score <= 100:
+        raise ValueError("Risk score must be between 0 and 100.")
+
     ALERT_FILE.parent.mkdir(parents=True, exist_ok=True)
+
+    existing_data = None
+    previous_status = None
+
+    # Read existing history
+    if ALERT_FILE.exists() and ALERT_FILE.stat().st_size > 0:
+
+        existing_data = pd.read_csv(ALERT_FILE)
+
+        if not existing_data.empty and "status" in existing_data.columns:
+
+            previous_status = str(
+                existing_data.iloc[-1]["status"]
+            ).strip().upper()
+
+    # Prevent duplicate status records
+    if previous_status == status:
+
+        print(f"Status unchanged: {status}. No duplicate saved.")
+        return False
+
+    # Save NORMAL only when recovering from an alert
+    if status == "NORMAL" and previous_status not in {
+        "WARNING",
+        "CRITICAL"
+    }:
+
+        print("Normal reading. No alert history entry required.")
+        return False
 
     alert_record = {
         "recorded_at": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "simulation_time": alert.get("time"),
-        "temperature": alert.get("temperature"),
+        "temperature": temperature,
         "previous_temperature": alert.get("previous_temperature"),
         "temperature_rise": alert.get("temperature_rise"),
         "rate_of_increase": alert.get("rate_of_increase"),
         "x": alert.get("x"),
         "y": alert.get("y"),
         "z": alert.get("z"),
-        "risk_score": alert.get("risk_score"),
-        "status": alert.get("status"),
+        "risk_score": risk_score,
+        "status": status,
         "risk_level": alert.get("risk_level"),
         "warning_threshold": alert.get("warning_threshold"),
         "critical_threshold": alert.get("critical_threshold"),
@@ -51,11 +117,9 @@ def save_alert(alert):
         columns=ALERT_COLUMNS
     )
 
-    if ALERT_FILE.exists() and ALERT_FILE.stat().st_size > 0:
+    if existing_data is not None and not existing_data.empty:
 
-        existing_data = pd.read_csv(ALERT_FILE)
-
-        # Add missing columns without deleting older records
+        # Preserve older records and add missing columns
         for column in ALERT_COLUMNS:
 
             if column not in existing_data.columns:
@@ -68,23 +132,22 @@ def save_alert(alert):
             ignore_index=True
         )
 
-        updated_data.to_csv(
-            ALERT_FILE,
-            index=False
-        )
-
     else:
 
-        new_data.to_csv(
-            ALERT_FILE,
-            index=False
-        )
+        updated_data = new_data
 
-    print("\nAlert history saved successfully!")
+    updated_data.to_csv(
+        ALERT_FILE,
+        index=False
+    )
+
+    print(f"\n{status} status saved successfully!")
     print("File:", ALERT_FILE)
 
+    return True
 
-# 2. Load alert history
+
+# 3. Load alert history
 def load_alert_history():
 
     if not ALERT_FILE.exists() or ALERT_FILE.stat().st_size == 0:
@@ -104,6 +167,8 @@ def load_alert_history():
 
         if column not in history.columns:
             history[column] = None
+
+    history = history[ALERT_COLUMNS]
 
     # Convert numeric columns safely
     numeric_columns = [
@@ -155,7 +220,7 @@ def load_alert_history():
     return history
 
 
-# 3. Display complete alert history
+# 4. Display complete alert history
 def view_alert_history():
 
     history = load_alert_history()
@@ -170,7 +235,7 @@ def view_alert_history():
     print("\nTotal Alert Records:", len(history))
 
 
-# 4. Alert analytics
+# 5. Alert analytics
 def display_alert_analytics():
 
     history = load_alert_history()
@@ -288,7 +353,7 @@ def display_alert_analytics():
     print("\n===== ANALYTICS COMPLETED =====")
 
 
-# 5. Main execution
+# 6. Main execution
 if __name__ == "__main__":
 
     view_alert_history()

@@ -1,0 +1,23 @@
+{
+  "experiment": "RBF regression baseline",
+  "temperature_unit": "Unconfirmed",
+  "physics_loss": "Not included",
+  "all": {
+    "rows": 4292,
+    "mae": 0.09546083491758448,
+    "mse": 0.619402638462728,
+    "rmse": 0.7870213710330413
+  },
+  "above_50": {
+    "rows": 14,
+    "mae": 5.161572174768048,
+    "mse": 89.30801418121663,
+    "rmse": 9.450291751116293
+  },
+  "above_75": {
+    "rows": 5,
+    "mae": 13.006362134629166,
+    "mse": 247.9456066693055,
+    "rmse": 15.746288663342403
+  }
+}

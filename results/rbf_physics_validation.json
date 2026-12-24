@@ -1,0 +1,22 @@
+{
+  "experiment": "RBF with provisional heat residual penalty",
+  "alpha": 0.01,
+  "alpha_note": "Unconfirmed; normalized coordinate software experiment",
+  "temperature_unit": "Unconfirmed",
+  "physics_penalty_weight": 1e-06,
+  "all": {
+    "rows": 4292,
+    "mae": 0.09551736154116944,
+    "rmse": 0.7868616290744026
+  },
+  "above_50": {
+    "rows": 14,
+    "mae": 5.159966664383292,
+    "rmse": 9.43358509060113
+  },
+  "above_75": {
+    "rows": 5,
+    "mae": 12.959552302949959,
+    "rmse": 15.715414762562721
+  }
+}

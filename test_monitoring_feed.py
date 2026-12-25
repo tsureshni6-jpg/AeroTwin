@@ -126,3 +126,34 @@ def test_alert_recovery(feed):
 
     assert alerts == ["warning"]
     assert feed._prev_state["alert"] is None
+
+def test_dashboard_metrics_updated(feed):
+    feed.predictor.predict_grid = (
+        lambda t, n=21: np.full((n, n), 80.0)
+    )
+
+    feed._step()
+
+    assert feed.meanTemp == pytest.approx(80.0)
+    assert feed.riskLevel in ("LOW", "MEDIUM", "HIGH", "CRITICAL")
+    assert isinstance(feed.trend, str)
+    assert isinstance(feed.riseRate, float)
+    assert feed.timeToCritical is None or isinstance(
+        feed.timeToCritical, (int, float)
+    )
+
+
+def test_metrics_changed_signal(feed):
+    updates = []
+
+    feed.metricsChanged.connect(
+        lambda: updates.append(True)
+    )
+
+    feed.predictor.predict_grid = (
+        lambda t, n=21: np.full((n, n), 80.0)
+    )
+
+    feed._step()
+
+    assert len(updates) == 1

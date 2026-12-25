@@ -1,4 +1,3 @@
-
 import time
 from collections import deque
 
@@ -27,6 +26,9 @@ class MonitoringFeed(QObject):
     backendAlert = Signal(int, float, str)
     limitsChanged = Signal()
 
+    # New signal for dashboard metrics
+    metricsChanged = Signal()
+
     def __init__(self, parent=None):
         super().__init__(parent)
 
@@ -37,10 +39,8 @@ class MonitoringFeed(QObject):
             peak=100.0
         )
 
-        # Original configured rotor thresholds
         self.rotor_config = load_config()
 
-        # Separate demo configuration
         self.demo_config = load_config()
         self.demo_config["warning_threshold"] = WARN_LIMIT
         self.demo_config["critical_threshold"] = DANGER_LIMIT
@@ -56,6 +56,13 @@ class MonitoringFeed(QObject):
 
         self._prev_state = None
 
+        # Dashboard metric values
+        self._risk_level = "LOW"
+        self._trend = "stable"
+        self._rise_rate = 0.0
+        self._time_to_critical = None
+        self._mean_temp = 60.0
+
         self.demo_coordinates = [
             (
                 round(2 + row * 16 / 3),
@@ -70,6 +77,19 @@ class MonitoringFeed(QObject):
         self._timer = QTimer(self)
         self._timer.timeout.connect(self._step)
         self._timer.start(UPDATE_MS)
+
+    # Update dashboard metrics
+    def _update_metrics(self, result):
+
+        self._risk_level = result["risk_level"]
+        self._trend = result["trend"]
+        self._rise_rate = float(result["rise_rate"])
+
+        self._time_to_critical = result["time_to_critical"]
+
+        self._mean_temp = float(result["mean_temp"])
+
+        self.metricsChanged.emit()
 
     def _step(self):
 
@@ -91,6 +111,9 @@ class MonitoringFeed(QObject):
             self.config,
             self._prev_state
         )
+
+        # Update dashboard metrics
+        self._update_metrics(result)
 
         for index, (row, col) in enumerate(self.demo_coordinates):
 
@@ -123,11 +146,9 @@ class MonitoringFeed(QObject):
 
     def apply_frame(self, frame):
         """
-        Safely receive and process a temperature frame
-        from the rotor visualization module.
+        Receive and process an external temperature frame.
         """
 
-        # Get previous state only for an active external source
         previous_state = (
             self._prev_state
             if self._external_frame_active
@@ -139,7 +160,6 @@ class MonitoringFeed(QObject):
             if previous_state else None
         )
 
-        # Extract readings before changing monitoring mode
         readings = frame.feed_readings("max_temp")
 
         if len(readings) != BLADE_COUNT:
@@ -149,8 +169,6 @@ class MonitoringFeed(QObject):
 
         readings = [float(value) for value in readings]
 
-        # Validate and evaluate using rotor configuration
-        # Invalid data must not stop the demo timer
         result, new_state = evaluate_monitor(
             frame,
             evaluate,
@@ -160,7 +178,6 @@ class MonitoringFeed(QObject):
 
         elapsed = float(frame.time)
 
-        # Switch to external mode only after successful evaluation
         if not self._external_frame_active:
 
             self._timer.stop()
@@ -173,7 +190,9 @@ class MonitoringFeed(QObject):
 
         self._prev_state = new_state
 
-        # Update 24 blade temperatures and histories
+        # Update dashboard metrics for external frames
+        self._update_metrics(result)
+
         for index, temperature in enumerate(readings):
 
             value = round(temperature, 2)
@@ -188,7 +207,6 @@ class MonitoringFeed(QObject):
 
             self.reading.emit(index, value)
 
-        # Identify actual hotspot blade
         hotspot = result["hotspot"]
         blade_index = int(hotspot[0])
 
@@ -230,6 +248,23 @@ class MonitoringFeed(QObject):
     def _start_epoch(self):
         return self._start
 
+    # Dashboard metric getters
+    def _get_risk_level(self):
+        return self._risk_level
+
+    def _get_trend(self):
+        return self._trend
+
+    def _get_rise_rate(self):
+        return self._rise_rate
+
+    def _get_time_to_critical(self):
+        return self._time_to_critical
+
+    def _get_mean_temp(self):
+        return self._mean_temp
+
+    # Existing QML properties
     names = Property(list, _names, constant=True)
 
     warnLimit = Property(
@@ -242,4 +277,25 @@ class MonitoringFeed(QObject):
 
     startEpoch = Property(
         float, _start_epoch, constant=True
+    )
+
+    # New QML properties
+    riskLevel = Property(
+        str, _get_risk_level, notify=metricsChanged
+    )
+
+    trend = Property(
+        str, _get_trend, notify=metricsChanged
+    )
+
+    riseRate = Property(
+        float, _get_rise_rate, notify=metricsChanged
+    )
+
+    timeToCritical = Property(
+        "QVariant", _get_time_to_critical, notify=metricsChanged
+    )
+
+    meanTemp = Property(
+        float, _get_mean_temp, notify=metricsChanged
     )

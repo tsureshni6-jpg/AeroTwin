@@ -10,6 +10,31 @@ ScrollView {
     contentWidth: availableWidth
     clip: true
 
+    readonly property var mi: (typeof modelInfo !== "undefined" && modelInfo) ? modelInfo : ({})
+    readonly property var miDataset: (mi && mi.dataset) ? mi.dataset : ({})
+    readonly property var miPushed: (mi && mi.pushed_checkpoint) ? mi.pushed_checkpoint : ({})
+    readonly property string modelName: mi.model_name ? String(mi.model_name) : "2D transient heat PINN"
+    readonly property string archText: (mi.architecture ? String(mi.architecture) : "3-32-32-1")
+                                     + " (" + (mi.activation ? String(mi.activation) : "Tanh") + ")"
+    readonly property string checkpointFile: mi.checkpoint_file ? String(mi.checkpoint_file) : "aerotwin_pinn_2d.pth"
+    readonly property string statusBadgeText: mi.status ? String(mi.status) : "NOT VALIDATED"
+    readonly property string unitText: mi.unit ? String(mi.unit) : "C"
+    readonly property string optimizerText: (mi.optimizer ? String(mi.optimizer) : "Adam")
+                                          + " · lr " + (mi.learning_rate !== undefined ? String(mi.learning_rate) : "0.001")
+    readonly property string collocationText: (mi.collocation_points_per_epoch !== undefined ? String(mi.collocation_points_per_epoch) : "128")
+                                            + " / epoch"
+    readonly property string domainText: "x, y: " + (miDataset.x_min !== undefined ? miDataset.x_min : 0)
+                                       + "–" + (miDataset.x_max !== undefined ? miDataset.x_max : 0.5)
+                                       + " | t: " + (miDataset.t_min !== undefined ? miDataset.t_min : 0)
+                                       + "–" + (miDataset.t_max !== undefined ? miDataset.t_max : 10)
+                                       + " " + (miDataset.t_unit ? miDataset.t_unit : "s")
+    readonly property string tempRangeText: (miDataset.temperature_min !== undefined ? miDataset.temperature_min : 25)
+                                          + " to " + (miDataset.temperature_max !== undefined ? miDataset.temperature_max : 100)
+                                          + " °" + unitText + " (provisional)"
+    readonly property string pushedMseText: miPushed.test_mse !== undefined ? Number(miPushed.test_mse).toFixed(3) : "171.437"
+    readonly property string pushedRmseText: miPushed.test_rmse !== undefined ? Number(miPushed.test_rmse).toFixed(3) : "13.093"
+    readonly property string pushedRelL2Text: miPushed.relative_l2 !== undefined ? Number(miPushed.relative_l2).toFixed(4) : "0.5023"
+
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
     ColumnLayout {
@@ -45,7 +70,7 @@ ScrollView {
             }
 
             Text {
-                text: AppState.equationText
+                text: overviewPage.modelName + " · " + overviewPage.archText
                 color: Theme.textMuted
                 font.family: Theme.fontMono
                 font.pixelSize: Theme.typeCaption
@@ -116,7 +141,7 @@ ScrollView {
 
                     Text {
                         Layout.fillWidth: true
-                        text: "AeroTwin evaluates how accurately a Physics-Informed Neural Network predicts velocity and pressure fields against exact analytical and high-order CFD benchmarks. Researchers inspect pointwise error, PDE residual convergence, and boundary fidelity across canonical flow regimes."
+                        text: "AeroTwin monitors the active " + overviewPage.modelName + " surrogate checkpoint (" + overviewPage.checkpointFile + "). Metrics shown below reflect the pushed checkpoint test evaluation; temperature unit (°" + overviewPage.unitText + ") is provisional and pending confirmation."
                         color: Theme.textSecondary
                         font.family: Theme.fontSans
                         font.pixelSize: 12
@@ -131,7 +156,7 @@ ScrollView {
                         spacing: 10
 
                         Text {
-                            text: "ACTIVE BENCHMARK"
+                            text: "ACTIVE MODEL"
                             color: Theme.textMuted
                             font.family: Theme.fontSans
                             font.pixelSize: 11
@@ -144,7 +169,7 @@ ScrollView {
                         Text {
                             Layout.fillWidth: true
                             horizontalAlignment: Text.AlignRight
-                            text: AppState.benchmarkName
+                            text: overviewPage.modelName
                             color: Theme.isDark ? Theme.accentCyan : Theme.accentPurple
                             font.family: Theme.fontSans
                             font.pixelSize: 12
@@ -164,8 +189,9 @@ ScrollView {
                 Layout.minimumWidth: 0
                 Layout.preferredHeight: Math.max(166, implicitHeight)
                 title: "MODEL INFO"
-                tooltipText: "Architecture, checkpoint, Reynolds number, optimizer schedule, and collocation budget."
-                statusBadge: "VALIDATED"
+                tooltipText: "Architecture, checkpoint, input domain, dataset temperature range, optimizer, and collocation budget."
+                statusBadge: overviewPage.statusBadgeText
+                statusBadgeTone: "warning"
 
                 bodyContent: GridLayout {
                     anchors.left: parent.left
@@ -175,12 +201,12 @@ ScrollView {
                     columnSpacing: 12
                     rowSpacing: 10
 
-                    // Cell 1: GEOMETRY
+                    // Cell 1: INPUT DOMAIN
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 4
                         Text {
-                            text: "GEOMETRY"
+                            text: "INPUT DOMAIN"
                             color: Theme.textMuted
                             font.family: Theme.fontSans
                             font.pixelSize: 10
@@ -189,7 +215,7 @@ ScrollView {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: AppState.geometryText
+                            text: overviewPage.domainText
                             color: Theme.textPrimary
                             font.family: Theme.fontMono
                             font.pixelSize: 12
@@ -198,12 +224,12 @@ ScrollView {
                         }
                     }
 
-                    // Cell 2: REYNOLDS NUMBER
+                    // Cell 2: TEMP RANGE (PROVISIONAL UNIT)
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 4
                         Text {
-                            text: "REYNOLDS NUMBER (RE)"
+                            text: "DATASET TEMP RANGE"
                             color: Theme.textMuted
                             font.family: Theme.fontSans
                             font.pixelSize: 10
@@ -212,11 +238,12 @@ ScrollView {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: AppState.reynoldsText
+                            text: overviewPage.tempRangeText
                             color: Theme.accentAmber
                             font.family: Theme.fontMono
-                            font.pixelSize: 13
+                            font.pixelSize: 12
                             font.weight: Font.Bold
+                            wrapMode: Text.WordWrap
                         }
                     }
 
@@ -234,7 +261,7 @@ ScrollView {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: AppState.checkpointText
+                            text: overviewPage.checkpointFile
                             color: Theme.accentCyan
                             font.family: Theme.fontMono
                             font.pixelSize: 12
@@ -257,7 +284,7 @@ ScrollView {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: AppState.networkSizeText
+                            text: overviewPage.archText
                             color: Theme.textPrimary
                             font.family: Theme.fontMono
                             font.pixelSize: 12
@@ -266,12 +293,12 @@ ScrollView {
                         }
                     }
 
-                    // Cell 5: TRAINED EPOCHS
+                    // Cell 5: OPTIMIZER
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 4
                         Text {
-                            text: "TRAINED EPOCHS"
+                            text: "OPTIMIZER"
                             color: Theme.textMuted
                             font.family: Theme.fontSans
                             font.pixelSize: 10
@@ -280,7 +307,7 @@ ScrollView {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: AppState.epochsText
+                            text: overviewPage.optimizerText
                             color: Theme.textPrimary
                             font.family: Theme.fontMono
                             font.pixelSize: 12
@@ -303,7 +330,7 @@ ScrollView {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: AppState.collocationText
+                            text: overviewPage.collocationText
                             color: Theme.textPrimary
                             font.family: Theme.fontMono
                             font.pixelSize: 12
@@ -353,9 +380,9 @@ ScrollView {
 
             AnimatedMetricCard {
                 title: "RMSE"
-                targetText: AppState.rmseValue
-                subtitle: "Pointwise u, v, p field"
-                tooltipText: "Root mean square error across predicted (u, v, p) fields."
+                targetText: overviewPage.pushedRmseText
+                subtitle: "Pushed checkpoint · °" + overviewPage.unitText + " (provisional)"
+                tooltipText: "Root mean square error for the pushed checkpoint on the test set."
                 useLightGradient: true
                 lightGradStart: Theme.metricBlueStart
                 lightGradEnd: Theme.metricBlueEnd
@@ -363,19 +390,19 @@ ScrollView {
 
             AnimatedMetricCard {
                 title: "RELATIVE L2 ERROR"
-                targetText: AppState.relL2Value
-                subtitle: "||u - u*||₂ / ||u*||₂"
-                tooltipText: "Normalized L2 error comparing PINN velocity predictions u against benchmark reference u*."
+                targetText: overviewPage.pushedRelL2Text
+                subtitle: "Pushed checkpoint · test set"
+                tooltipText: "Normalized L2 error for the pushed checkpoint on the test set."
                 useLightGradient: true
                 lightGradStart: Theme.metricPurpleStart
                 lightGradEnd: Theme.metricPurpleEnd
             }
 
             AnimatedMetricCard {
-                title: "PHYSICS RESIDUAL"
-                targetText: AppState.residualValue
-                subtitle: "Navier-Stokes PDE"
-                tooltipText: "Mean squared residual of incompressible continuity and momentum Navier-Stokes equations."
+                title: "TEST MSE"
+                targetText: overviewPage.pushedMseText
+                subtitle: "Pushed checkpoint · °" + overviewPage.unitText + "² (provisional)"
+                tooltipText: "Mean squared error on the test set for the pushed checkpoint."
                 useLightGradient: true
                 lightGradStart: Theme.metricCyanStart
                 lightGradEnd: Theme.metricCyanEnd
@@ -383,9 +410,9 @@ ScrollView {
 
             AnimatedMetricCard {
                 title: "BOUNDARY ERROR"
-                targetText: AppState.boundaryValue
-                subtitle: "Dirichlet & no-slip"
-                tooltipText: "Root mean square boundary discrepancy across inlet, wall no-slip, and outlet conditions."
+                targetText: "N/A"
+                subtitle: "Sample omitted · not reported"
+                tooltipText: "Boundary error is not reported for the pushed checkpoint."
                 useLightGradient: true
                 lightGradStart: Theme.metricPinkStart
                 lightGradEnd: Theme.metricPinkEnd
@@ -508,11 +535,9 @@ ScrollView {
 
                     Repeater {
                         model: [
-                            AppState.isCylinder
-                                ? "Validated strictly for 2D laminar vortex shedding at Re = 100; turbulent wakes require LES/RANS closure."
-                                : "Validated strictly for steady laminar flow at Re = 40; higher Reynolds regimes require retraining.",
-                            "Assumes 2D incompressible Newtonian fluid without turbulence closure or 3D spanwise effects.",
-                            "Extrapolation outside the collocation domain exhibits elevated divergence residuals (> 1e-03)."
+                            "Model status: NOT VALIDATED. Pushed checkpoint test metrics (RMSE " + overviewPage.pushedRmseText + ", rel. L2 " + overviewPage.pushedRelL2Text + ") indicate high residual error.",
+                            "Temperature unit (°" + overviewPage.unitText + ") is provisional and must be confirmed against the training dataset specification.",
+                            "Trained domain covers " + overviewPage.domainText + " with dataset temperature range " + overviewPage.tempRangeText + "; extrapolation outside this domain is unreliable."
                         ]
 
                         delegate: RowLayout {

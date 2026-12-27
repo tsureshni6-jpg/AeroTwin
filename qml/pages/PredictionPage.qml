@@ -21,7 +21,14 @@ Item {
     Behavior on shownPredicted { NumberAnimation { duration: Theme.durationSlow; easing.type: Theme.easingOut } }
     property string unit: "C"
     property bool isDemo: true
+    property bool validated: false
+    property string resultSource: ""
+    property string resultNote: ""
     property string errorText: ""
+
+    readonly property string badgeText: page.isDemo
+                                      ? "● DEMO DATA  |  Unit to be confirmed"
+                                      : (!page.validated ? "● MODEL OUTPUT - NOT VALIDATED  |  Unit to be confirmed" : "")
 
     readonly property color dangerColor: Theme.statusCritical
     readonly property bool canPredict: bridgeReady && !running
@@ -42,10 +49,13 @@ Item {
         var pad = span * 0.1
         var rawMin = lo - pad
         var rawMax = hi + pad
-        var niceSteps = [1, 2, 5, 10, 20, 50, 100]
-        var step = niceSteps[niceSteps.length - 1]
-        for (var i = 0; i < niceSteps.length; ++i) {
-            var s = niceSteps[i]
+        var rawSpan = Math.max(1, rawMax - rawMin)
+        var roughStep = rawSpan / 7
+        var mag = Math.pow(10, Math.floor(Math.log(roughStep) / Math.LN10))
+        var candidates = [1, 2, 5, 10]
+        var step = mag * 10
+        for (var i = 0; i < candidates.length; ++i) {
+            var s = candidates[i] * mag
             var lines = (Math.ceil(rawMax / s) - Math.floor(rawMin / s)) + 1
             if (lines <= 8) {
                 step = s
@@ -75,7 +85,10 @@ Item {
             page.errorText = ""
             page.predicted = result.predicted
             page.unit = result.unit
-            page.isDemo = result.is_demo
+            page.isDemo = Boolean(result.is_demo)
+            page.validated = Boolean(result.validated)
+            page.resultSource = result.source !== undefined && result.source !== null ? String(result.source) : ""
+            page.resultNote = result.note !== undefined && result.note !== null ? String(result.note) : ""
             page.hasResult = true
             var h = page.history.slice()
             h.push(result.predicted)
@@ -228,22 +241,22 @@ Item {
                 LabeledSlider {
                     id: xS
                     title: "x position"
-                    from: 0; to: 1; stepSize: 0.01; value: 0.5
-                    valueText: xS.value.toFixed(2)
+                    from: 0; to: 0.5; stepSize: 0.005; value: 0.25
+                    valueText: xS.value.toFixed(3)
                 }
 
                 LabeledSlider {
                     id: yS
                     title: "y position"
-                    from: 0; to: 1; stepSize: 0.01; value: 0.5
-                    valueText: yS.value.toFixed(2)
+                    from: 0; to: 0.5; stepSize: 0.005; value: 0.25
+                    valueText: yS.value.toFixed(3)
                 }
 
                 LabeledSlider {
                     id: tS
-                    title: "Time ahead"
-                    from: 1; to: 30; stepSize: 1; value: 10
-                    valueText: Math.round(tS.value) + " min"
+                    title: "Time (s)"
+                    from: 0; to: 10; stepSize: 0.5; value: 5
+                    valueText: tS.value.toFixed(1) + " s"
                 }
 
                 Rectangle {
@@ -347,12 +360,12 @@ Item {
                             font.letterSpacing: 1.1
                         }
                         Text {
-                            visible: page.isDemo
+                            visible: page.badgeText !== ""
                             Layout.fillWidth: true
                             Layout.minimumWidth: 0
                             horizontalAlignment: resultCol.width < 400 ? Text.AlignLeft : Text.AlignRight
                             wrapMode: Text.WordWrap
-                            text: "● DEMO DATA  |  Unit to be confirmed"
+                            text: page.badgeText
                             color: Theme.accentAmber
                             font.family: Theme.fontSans
                             font.pixelSize: 11
@@ -381,6 +394,27 @@ Item {
                         font.family: Theme.fontSans
                         font.pixelSize: 12
                         font.weight: Font.Bold
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        wrapMode: Text.WordWrap
+                        text: "Status uses demo limits (75 / 90)"
+                        color: Theme.textMuted
+                        font.family: Theme.fontSans
+                        font.pixelSize: 11
+                    }
+
+                    Text {
+                        visible: page.resultNote !== ""
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        wrapMode: Text.WordWrap
+                        text: page.resultNote
+                        color: Theme.textSecondary
+                        font.family: Theme.fontSans
+                        font.pixelSize: 11
                     }
                 }
             }
@@ -487,7 +521,7 @@ Item {
                             ctx.lineWidth = 1
                             ctx.setLineDash([])
                             ctx.textAlign = "right"
-                            for (var v = minV; v <= maxV + 0.001; v += step) {
+                            for (var v = minV; v <= maxV + step * 0.001; v += step) {
                                 ctx.strokeStyle = Theme.isDark ? Theme.cardBorder : Theme.chartGridLight
                                 ctx.beginPath()
                                 ctx.moveTo(padL, yPos(v))

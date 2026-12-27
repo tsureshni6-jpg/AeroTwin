@@ -32,67 +32,54 @@ ColumnLayout {
     height: Math.max(implicitHeight, trainingScroll.availableHeight)
     spacing: 14
 
+    readonly property var mi: (typeof modelInfo !== "undefined" && modelInfo) ? modelInfo : ({})
+    readonly property var miPushed: (mi && mi.pushed_checkpoint) ? mi.pushed_checkpoint : ({})
+    readonly property var miExtra: (mi && mi.extra_run) ? mi.extra_run : ({})
+    readonly property string archLabel: (mi.architecture ? String(mi.architecture) : "3-32-32-1")
+                                      + " " + (mi.activation ? String(mi.activation) : "Tanh")
+    readonly property real pushedMse: miPushed.test_mse !== undefined ? Number(miPushed.test_mse) : 171.437
+    readonly property real pushedRmse: miPushed.test_rmse !== undefined ? Number(miPushed.test_rmse) : 13.093
+    readonly property real pushedL2: miPushed.relative_l2 !== undefined ? Number(miPushed.relative_l2) : 0.5023
+    readonly property int extraEpochs: miExtra.epochs !== undefined ? Number(miExtra.epochs) : 300
+    readonly property real extraLoss: miExtra.final_train_loss !== undefined ? Number(miExtra.final_train_loss) : 167.212
+    readonly property real extraRmse: miExtra.test_rmse !== undefined ? Number(miExtra.test_rmse) : 12.979
+    readonly property real extraL2: miExtra.relative_l2 !== undefined ? Number(miExtra.relative_l2) : 0.4979
+    readonly property string optSummary: (mi.optimizer ? String(mi.optimizer) : "Adam")
+                                       + " · lr " + (mi.learning_rate !== undefined ? String(mi.learning_rate) : "0.001")
+
     property int hoverEpochIdx: 4
     property var runs: [
         {
-            name: AppState.isCylinder ? "cyl_pinn_v3" : "kov_pinn_v3",
-            best: true,
-            arch: AppState.isCylinder ? "10×96 tanh" : "8×64 tanh",
-            epochs: AppState.isCylinder ? "98,500" : "62,400",
-            l2: AppState.isCylinder ? 1.24 : 0.38,
-            l2Str: AppState.isCylinder ? "1.24%" : "0.38%",
-            rmse: AppState.isCylinder ? 4.87 : 1.42,
-            rmseStr: AppState.isCylinder ? "4.87e-3" : "1.42e-3",
-            res: AppState.isCylinder ? 0.89 : 0.22,
-            bc: AppState.isCylinder ? 1.95 : 0.64,
-            date: "2026-12-12",
+            name: miPushed.name ? String(miPushed.name) : "aerotwin_pinn_2d.pth",
+            best: false,
+            arch: archLabel,
+            epochs: "N/A",
+            l2: pushedL2,
+            l2Str: pushedL2.toFixed(4),
+            rmse: pushedRmse,
+            rmseStr: pushedRmse.toFixed(3),
+            mse: pushedMse,
+            lossOrMse: pushedMse,
+            date: "Pushed",
             color: "#EAB308"
         },
         {
-            name: AppState.isCylinder ? "cyl_pinn_v2" : "kov_pinn_v2",
+            name: miExtra.name ? String(miExtra.name) : "extra_run_300ep (experiment)",
             best: false,
-            arch: AppState.isCylinder ? "8×64 tanh" : "6×64 tanh",
-            epochs: "50,000",
-            l2: AppState.isCylinder ? 2.15 : 0.74,
-            l2Str: AppState.isCylinder ? "2.15%" : "0.74%",
-            rmse: AppState.isCylinder ? 6.40 : 2.65,
-            rmseStr: AppState.isCylinder ? "6.40e-3" : "2.65e-3",
-            res: AppState.isCylinder ? 1.62 : 0.58,
-            bc: AppState.isCylinder ? 2.84 : 1.12,
-            date: "2026-12-09",
+            arch: archLabel,
+            epochs: String(extraEpochs),
+            l2: extraL2,
+            l2Str: extraL2.toFixed(4),
+            rmse: extraRmse,
+            rmseStr: extraRmse.toFixed(3),
+            mse: extraLoss,
+            lossOrMse: extraLoss,
+            date: "Experiment",
             color: "#38BDF8"
-        },
-        {
-            name: AppState.isCylinder ? "cyl_pinn_v1" : "kov_pinn_v1",
-            best: false,
-            arch: "4×48 sin",
-            epochs: "30,000",
-            l2: AppState.isCylinder ? 3.90 : 1.85,
-            l2Str: AppState.isCylinder ? "3.90%" : "1.85%",
-            rmse: AppState.isCylinder ? 9.80 : 5.40,
-            rmseStr: AppState.isCylinder ? "9.80e-3" : "5.40e-3",
-            res: AppState.isCylinder ? 3.10 : 1.45,
-            bc: AppState.isCylinder ? 4.45 : 2.30,
-            date: "2026-12-04",
-            color: "#7C3AED"
-        },
-        {
-            name: AppState.isCylinder ? "cyl_mlp_base" : "kov_mlp_base",
-            best: false,
-            arch: "4×32 relu",
-            epochs: "25,000",
-            l2: AppState.isCylinder ? 6.80 : 3.42,
-            l2Str: AppState.isCylinder ? "6.80%" : "3.42%",
-            rmse: AppState.isCylinder ? 14.5 : 9.10,
-            rmseStr: AppState.isCylinder ? "1.45e-2" : "9.10e-3",
-            res: AppState.isCylinder ? 5.20 : 2.85,
-            bc: AppState.isCylinder ? 6.90 : 4.20,
-            date: "2026-11-28",
-            color: "#F472B6"
         }
     ]
 
-    property var selectedFlags: [true, true, true, false]
+    property var selectedFlags: [true, true]
 
     readonly property var selectedRuns: {
         var list = []
@@ -131,9 +118,9 @@ ColumnLayout {
             Layout.preferredWidth: trainingTopGrid.columns === 1 ? -1 : 46
             Layout.fillHeight: trainingTopGrid.columns === 2
             Layout.minimumHeight: 240
-            title: "TRAINING LOSS (LOG SCALE)"
-            tooltipText: "Logarithmic convergence of Total, PDE, Boundary, and Data loss terms across Adam and L-BFGS phases."
-            rightLabel: "Adam + L-BFGS"
+            title: "TRAINING LOSS (SAMPLE CURVE)"
+            tooltipText: "Per-epoch curve is illustrative Sample data. Real extra experiment run (300 epochs) reported final training loss " + trainingPage.extraLoss.toFixed(3) + "."
+            rightLabel: trainingPage.optSummary + " · Sample"
 
             bodyContent: ColumnLayout {
                 anchors.fill: parent
@@ -166,11 +153,11 @@ ColumnLayout {
                     Layout.fillHeight: true
 
                     readonly property var lossSamples: [
-                        { epoch: "0",      tot: "2.4e-1", pde: "1.6e-1", bc: "5.2e-2", dat: "2.8e-2" },
-                        { epoch: "15,500", tot: "2.6e-2", pde: "1.8e-2", bc: "5.1e-3", dat: "2.9e-3" },
-                        { epoch: "31,000", tot: "3.1e-3", pde: "2.1e-3", bc: "6.4e-4", dat: "3.4e-4" },
-                        { epoch: "48,000", tot: "5.8e-4", pde: "4.2e-4", bc: "1.1e-4", dat: "4.6e-5" },
-                        { epoch: "62,400", tot: "2.1e-5", pde: "1.5e-5", bc: "3.7e-6", dat: "1.4e-6" }
+                        { epoch: "0 (Sample)",   tot: "Sample", pde: "Sample", bc: "Sample", dat: "Sample" },
+                        { epoch: "75 (Sample)",  tot: "Sample", pde: "Sample", bc: "Sample", dat: "Sample" },
+                        { epoch: "150 (Sample)", tot: "Sample", pde: "Sample", bc: "Sample", dat: "Sample" },
+                        { epoch: "225 (Sample)", tot: "Sample", pde: "Sample", bc: "Sample", dat: "Sample" },
+                        { epoch: String(trainingPage.extraEpochs) + " (Exp.)", tot: trainingPage.extraLoss.toFixed(3), pde: "N/A", bc: "N/A", dat: "N/A" }
                     ]
 
                     Canvas {
@@ -218,7 +205,7 @@ ColumnLayout {
                             }
 
                             // X labels
-                            var xLabels = ["0", "31k", "62k"]
+                            var xLabels = ["0", String(Math.round(trainingPage.extraEpochs / 2)), String(trainingPage.extraEpochs)]
                             ctx.textAlign = "center"
                             ctx.textBaseline = "top"
                             for (var xi = 0; xi < 3; xi++) {
@@ -351,11 +338,11 @@ ColumnLayout {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        // Cycle selecting all 4 vs top 3
-                        if (trainingPage.selectedFlags[3]) {
-                            trainingPage.selectedFlags = [true, true, true, false]
+                        // Toggle between showing both runs or only the pushed checkpoint
+                        if (trainingPage.selectedFlags[1]) {
+                            trainingPage.selectedFlags = [true, false]
                         } else {
-                            trainingPage.selectedFlags = [true, true, true, true]
+                            trainingPage.selectedFlags = [true, true]
                         }
                     }
                 }
@@ -378,7 +365,7 @@ ColumnLayout {
                     Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.1; elide: Text.ElideRight; text: "EPOCHS";   color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Bold }
                     Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.1; elide: Text.ElideRight; text: "L2";       color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Bold }
                     Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.1; elide: Text.ElideRight; text: "RMSE";     color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Bold }
-                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.3; elide: Text.ElideRight; text: "DATE";     color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Bold; horizontalAlignment: Text.AlignRight }
+                    Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.3; elide: Text.ElideRight; text: "TYPE";     color: Theme.textMuted; font.family: Theme.fontSans; font.pixelSize: 10; font.weight: Font.Bold; horizontalAlignment: Text.AlignRight }
                 }
 
                 Repeater {
@@ -534,10 +521,10 @@ ColumnLayout {
 
         Repeater {
             model: [
-                { title: "RELATIVE L2 (%)",     key: "l2",   suffix: "%", maxVal: AppState.isCylinder ? 7.0 : 3.6 },
-                { title: "RMSE (×10⁻³)",        key: "rmse", suffix: "",  maxVal: AppState.isCylinder ? 15.0 : 9.5 },
-                { title: "PDE RESIDUAL (×10⁻⁴)",key: "res",  suffix: "",  maxVal: AppState.isCylinder ? 5.5 : 3.0 },
-                { title: "BOUNDARY ERR (×10⁻³)",key: "bc",   suffix: "",  maxVal: AppState.isCylinder ? 7.2 : 4.5 }
+                { title: "RELATIVE L2",          key: "l2",        suffix: "", dec: 4, maxVal: 0.65 },
+                { title: "TEST RMSE",            key: "rmse",      suffix: "", dec: 3, maxVal: 16.0 },
+                { title: "TEST MSE / EXP. LOSS", key: "lossOrMse", suffix: "", dec: 3, maxVal: 200.0 },
+                { title: "TEST MSE (PUSHED)",    key: "mse",       suffix: "", dec: 3, maxVal: 200.0 }
             ]
 
             delegate: Item {
@@ -595,7 +582,7 @@ ColumnLayout {
                                     Layout.minimumWidth: 0
                                     horizontalAlignment: Text.AlignHCenter
                                     elide: Text.ElideRight
-                                    text: Number(modelData[barCard.metricSpec.key]).toFixed(2) + barCard.metricSpec.suffix
+                                    text: Number(modelData[barCard.metricSpec.key]).toFixed(barCard.metricSpec.dec !== undefined ? barCard.metricSpec.dec : 2) + barCard.metricSpec.suffix
                                     color: Theme.textPrimary
                                     font.family: Theme.fontMono
                                     font.pixelSize: 10

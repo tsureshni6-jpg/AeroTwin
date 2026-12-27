@@ -10,6 +10,7 @@ Item {
     property string rightLabel: ""
     property color rightLabelColor: Theme.accentCyan
     property string statusBadge: ""
+    property string statusBadgeTone: "normal"   // "normal" | "warning" | "critical"
     property alias bodyContent: bodyContainer.data
     property alias headerExtra: headerRightSlot.data
     property int cardPadding: Theme.cardPad
@@ -91,9 +92,11 @@ Item {
                 height: 22
                 implicitWidth: badgeRow.implicitWidth + 16
                 radius: 11
-                color: Theme.statusNormalBg
+                color: card.statusBadgeTone === "warning" ? Theme.statusWarningBg
+                     : (card.statusBadgeTone === "critical" ? Theme.statusCriticalBg : Theme.statusNormalBg)
                 border.width: 1
-                border.color: Theme.statusNormalBorder
+                border.color: card.statusBadgeTone === "warning" ? Theme.statusWarningBorder
+                            : (card.statusBadgeTone === "critical" ? Theme.statusCriticalBorder : Theme.statusNormalBorder)
 
                 Row {
                     id: badgeRow
@@ -104,13 +107,15 @@ Item {
                         width: 5
                         height: 5
                         radius: 2.5
-                        color: Theme.statusNormal
+                        color: card.statusBadgeTone === "warning" ? Theme.statusWarning
+                             : (card.statusBadgeTone === "critical" ? Theme.statusCritical : Theme.statusNormal)
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
                     Text {
                         text: card.statusBadge
-                        color: Theme.statusNormal
+                        color: card.statusBadgeTone === "warning" ? Theme.statusWarning
+                             : (card.statusBadgeTone === "critical" ? Theme.statusCritical : Theme.statusNormal)
                         font.family: Theme.fontSans
                         font.pixelSize: 10
                         font.weight: Font.Bold

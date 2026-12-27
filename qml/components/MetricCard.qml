@@ -10,7 +10,8 @@ Item {
     property string value: ""
     property string subtitle: ""
     property string tooltipText: ""
-    property string statusText: ""    // e.g. "PASS"
+    property string statusText: ""    // e.g. "PASS" or "NOT VALIDATED"
+    property string statusTone: "normal"   // "normal" | "warning" | "critical"
     property var detailRows: []       // optional [{label, value}] instead of big value
     property color lightGradStart: Theme.metricBlueStart
     property color lightGradEnd: Theme.metricBlueEnd
@@ -76,9 +77,11 @@ Item {
                 height: 20
                 implicitWidth: passRow.implicitWidth + 12
                 radius: 5
-                color: Theme.statusNormalBg
+                color: metricCard.statusTone === "warning" ? Theme.statusWarningBg
+                     : (metricCard.statusTone === "critical" ? Theme.statusCriticalBg : Theme.statusNormalBg)
                 border.width: 1
-                border.color: Theme.statusNormalBorder
+                border.color: metricCard.statusTone === "warning" ? Theme.statusWarningBorder
+                            : (metricCard.statusTone === "critical" ? Theme.statusCriticalBorder : Theme.statusNormalBorder)
 
                 Row {
                     id: passRow
@@ -89,13 +92,15 @@ Item {
                         width: 5
                         height: 5
                         radius: 2.5
-                        color: Theme.statusNormal
+                        color: metricCard.statusTone === "warning" ? Theme.statusWarning
+                             : (metricCard.statusTone === "critical" ? Theme.statusCritical : Theme.statusNormal)
                         anchors.verticalCenter: parent.verticalCenter
                     }
 
                     Text {
                         text: metricCard.statusText
-                        color: Theme.statusNormal
+                        color: metricCard.statusTone === "warning" ? Theme.statusWarning
+                             : (metricCard.statusTone === "critical" ? Theme.statusCritical : Theme.statusNormal)
                         font.family: Theme.fontSans
                         font.pixelSize: 10
                         font.weight: Font.Bold

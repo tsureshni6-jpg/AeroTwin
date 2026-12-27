@@ -32,6 +32,20 @@ ColumnLayout {
     height: Math.max(implicitHeight, validationScroll.availableHeight)
     spacing: 16
 
+    readonly property var mi: (typeof modelInfo !== "undefined" && modelInfo) ? modelInfo : ({})
+    readonly property var miPushed: (mi && mi.pushed_checkpoint) ? mi.pushed_checkpoint : ({})
+    readonly property var miExtra: (mi && mi.extra_run) ? mi.extra_run : ({})
+    readonly property string modelLabel: mi.model_name ? String(mi.model_name) : "2D transient heat PINN"
+    readonly property string unitText: mi.unit ? String(mi.unit) : "C"
+    readonly property string statusBadgeText: mi.status ? String(mi.status) : "NOT VALIDATED"
+    readonly property string pushedMseText: miPushed.test_mse !== undefined ? Number(miPushed.test_mse).toFixed(3) : "171.437"
+    readonly property string pushedRmseText: miPushed.test_rmse !== undefined ? Number(miPushed.test_rmse).toFixed(3) : "13.093"
+    readonly property string pushedRelL2Text: miPushed.relative_l2 !== undefined ? Number(miPushed.relative_l2).toFixed(4) : "0.5023"
+    readonly property string extraEpochsText: miExtra.epochs !== undefined ? String(miExtra.epochs) : "300"
+    readonly property string extraLossText: miExtra.final_train_loss !== undefined ? Number(miExtra.final_train_loss).toFixed(3) : "167.212"
+    readonly property string extraRmseText: miExtra.test_rmse !== undefined ? Number(miExtra.test_rmse).toFixed(3) : "12.979"
+    readonly property string extraRelL2Text: miExtra.relative_l2 !== undefined ? Number(miExtra.relative_l2).toFixed(4) : "0.4979"
+
     readonly property var syncSample: AppState.sampleField(AppState.probeNormX, AppState.probeNormY)
 
     // Top Card: Spatial Field Comparison
@@ -40,10 +54,10 @@ ColumnLayout {
         Layout.minimumWidth: 0
         Layout.fillHeight: validationScroll.availableWidth >= 860
         Layout.minimumHeight: validationScroll.availableWidth < 860 ? 680 : 300
-        title: "SPATIAL FIELD COMPARISON · " + (AppState.isCylinder ? "CYLINDER RE = 100" : "KOVASZNAY RE = 40")
-        tooltipText: "Side-by-side comparison of Ground Truth, PINN Prediction, and pointwise absolute error with synced crosshairs."
-        rightLabel: "Synced crosshair active"
-        rightLabelColor: Theme.textMuted
+        title: "SPATIAL FIELD COMPARISON · " + validationPage.modelLabel.toUpperCase() + " (SAMPLE PREVIEW)"
+        tooltipText: "Sample spatial comparison canvas preview with synced crosshairs. Real checkpoint metrics are shown below."
+        rightLabel: "Sample preview · Synced crosshair"
+        rightLabelColor: Theme.accentAmber
 
         bodyContent: GridLayout {
             anchors.fill: parent
@@ -296,8 +310,8 @@ ColumnLayout {
                 Layout.minimumWidth: 0
                 horizontalAlignment: validationScroll.availableWidth < 680 ? Text.AlignLeft : Text.AlignRight
                 wrapMode: Text.WordWrap
-                text: "Tolerance: L2 < 2.0% · Residual < 1e-4 · BC < 2e-3"
-                color: Theme.textMuted
+                text: "Status: " + validationPage.statusBadgeText + " · Unit: °" + validationPage.unitText + " (provisional, to be confirmed)"
+                color: Theme.accentAmber
                 font.family: Theme.fontMono
                 font.pixelSize: 11
             }
@@ -312,38 +326,42 @@ ColumnLayout {
 
             MetricCard {
                 title: "RMSE"
-                statusText: "PASS"
-                value: AppState.rmseValue
-                subtitle: "Global (u, v, p)"
-                tooltipText: "Root mean square error across all validation grid points for velocity and pressure."
+                statusText: validationPage.statusBadgeText
+                statusTone: "warning"
+                value: validationPage.pushedRmseText
+                subtitle: "Pushed checkpoint · °" + validationPage.unitText + " (provisional)"
+                tooltipText: "Test RMSE for pushed checkpoint aerotwin_pinn_2d.pth."
             }
 
             MetricCard {
                 title: "RELATIVE L2"
-                statusText: "PASS"
-                value: AppState.relL2Value
-                subtitle: "||u - u*||₂ / ||u*||₂"
-                tooltipText: "Global relative L2 norm error; passes verification below the 2.0% tolerance."
+                statusText: validationPage.statusBadgeText
+                statusTone: "warning"
+                value: validationPage.pushedRelL2Text
+                subtitle: "Pushed checkpoint · test set"
+                tooltipText: "Test relative L2 error for pushed checkpoint aerotwin_pinn_2d.pth."
             }
 
             MetricCard {
-                title: "PDE RESIDUAL"
-                statusText: "PASS"
-                tooltipText: "Navier-Stokes momentum and continuity conservation residuals evaluated on interior collocation points."
+                title: "TEST MSE"
+                statusText: validationPage.statusBadgeText
+                statusTone: "warning"
+                tooltipText: "Test MSE for the pushed checkpoint and final training loss for the extra experiment run."
                 detailRows: [
-                    { label: "Momentum", value: AppState.momentumResidual },
-                    { label: "Continuity", value: AppState.continuityResidual }
+                    { label: "Pushed MSE", value: validationPage.pushedMseText },
+                    { label: "Exp. loss (" + validationPage.extraEpochsText + " ep)", value: validationPage.extraLossText }
                 ]
             }
 
             MetricCard {
-                title: "BOUNDARY ERRORS"
-                statusText: "PASS"
-                tooltipText: "Pointwise L2 discrepancy on domain inlet, no-slip wall, and outflow boundaries."
+                title: "EXTRA RUN (EXPERIMENT)"
+                statusText: "EXPERIMENT"
+                statusTone: "warning"
+                tooltipText: "Separate experiment run (" + validationPage.extraEpochsText + " epochs), not the pushed checkpoint."
                 detailRows: [
-                    { label: "Inlet", value: AppState.bcInlet },
-                    { label: "Wall", value: AppState.bcWall },
-                    { label: "Outlet", value: AppState.bcOutlet }
+                    { label: "Epochs", value: validationPage.extraEpochsText },
+                    { label: "Test RMSE", value: validationPage.extraRmseText },
+                    { label: "Relative L2", value: validationPage.extraRelL2Text }
                 ]
             }
         }

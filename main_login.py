@@ -11,6 +11,7 @@ from login_window import LoginWindow
 from temperature_feed import TemperatureFeed, BLADES
 from bridge.prediction_bridge import PredictionBridge   # Task 7: prediction
 from bridge.limits import load_limits                   # Task 7: limits
+from bridge.model_info import load_model_info           # real model metadata
 from bridge.alert_manager import AlertManager           # Task 8: alerts
 from bridge.user_profile import UserProfile
 from bridge.assistant_engine import AssistantEngine
@@ -95,6 +96,7 @@ class AeroTwinApp:
         context.setContextProperty("predictionBridge", self.prediction_bridge)
         context.setContextProperty("alertManager", self.alert_manager)
         context.setContextProperty("limits", load_limits())
+        context.setContextProperty("modelInfo", load_model_info())
         context.setContextProperty("userProfile", self.user_profile)
         context.setContextProperty("assistantEngine", self.assistant_engine)
         context.setContextProperty("voiceBridge", self.voice_bridge)

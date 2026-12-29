@@ -1,0 +1,57 @@
+{
+  "backend": "origin/sureshni backend",
+  "scope": "Simulation adapter check only; thresholds 70/90 are existing demo values",
+  "physical_validation": "Pending authoritative material and unit specifications",
+  "simulation_assumptions": {
+    "alpha": 0.0001,
+    "normalized_alpha": 0.004,
+    "dx": 0.01,
+    "dy": 0.01,
+    "dt_seconds": 0.1,
+    "boundary": "fixed 25",
+    "initial": "central 5x5 at 100, background 25",
+    "temperature_unit": "physically unconfirmed"
+  },
+  "checks": [
+    {
+      "time_seconds": 0,
+      "grid_rows": 2601,
+      "predicted_max": 100.00108824760285,
+      "reference_max": 100.0,
+      "predicted_status": "CRITICAL",
+      "reference_status": "CRITICAL",
+      "hotspot_status": "CRITICAL",
+      "status_matches": true
+    },
+    {
+      "time_seconds": 1,
+      "grid_rows": 2601,
+      "predicted_max": 89.33398098568374,
+      "reference_max": 89.334,
+      "predicted_status": "WARNING",
+      "reference_status": "WARNING",
+      "hotspot_status": "WARNING",
+      "status_matches": true
+    },
+    {
+      "time_seconds": 5,
+      "grid_rows": 2601,
+      "predicted_max": 49.68572263317982,
+      "reference_max": 49.6857,
+      "predicted_status": "NORMAL",
+      "reference_status": "NORMAL",
+      "hotspot_status": "NORMAL",
+      "status_matches": true
+    },
+    {
+      "time_seconds": 10,
+      "grid_rows": 2601,
+      "predicted_max": 38.55288873135356,
+      "reference_max": 38.5529,
+      "predicted_status": "NORMAL",
+      "reference_status": "NORMAL",
+      "hotspot_status": "NORMAL",
+      "status_matches": true
+    }
+  ]
+}

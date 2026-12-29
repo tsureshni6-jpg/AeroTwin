@@ -1,0 +1,40 @@
+{
+  "model": "Discrete heat basis with fitted linear readout",
+  "scope": "Simulation grid and fixed central 5x5 initial hot region",
+  "alpha_simulation": 0.0001,
+  "alpha_normalized": 0.004,
+  "temperature_unit": "Unconfirmed physically",
+  "training": "Least squares on training split",
+  "validation": {
+    "rows": 4292,
+    "mae": 1.0647103735427937e-05,
+    "rmse": 2.616730391291165e-05,
+    "relative_l2": 1.010911787209349e-06,
+    "prediction_min": 25.0,
+    "prediction_max": 100.00108824760285,
+    "above_50": {
+      "rows": 14,
+      "mae": 0.00015829377937086924
+    },
+    "above_75": {
+      "rows": 5,
+      "mae": 0.00039995302872739555
+    }
+  },
+  "test": {
+    "rows": 4292,
+    "mae": 1.0649206954509281e-05,
+    "rmse": 2.215560049862162e-05,
+    "relative_l2": 8.500094763430859e-07,
+    "prediction_min": 25.0,
+    "prediction_max": 100.00024432039707,
+    "above_50": {
+      "rows": 18,
+      "mae": 7.906648965061436e-05
+    },
+    "above_75": {
+      "rows": 4,
+      "mae": 0.0002965144744102588
+    }
+  }
+}

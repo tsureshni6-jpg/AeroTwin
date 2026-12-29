@@ -1,0 +1,35 @@
+{
+  "run": "new reproducibility run, seed 42",
+  "epochs": 300,
+  "network": [
+    3,
+    32,
+    32,
+    1
+  ],
+  "activation": "tanh",
+  "optimizer": "Adam",
+  "learning_rate": 0.001,
+  "collocation_points_per_epoch": 128,
+  "alpha": 0.01,
+  "alpha_note": "Provisional normalized-coordinate software value",
+  "temperature_unit": "Unconfirmed",
+  "best_epoch": 300,
+  "last_train_total_loss": 167.21217346191406,
+  "best_validation": {
+    "mse": 162.7247314453125,
+    "rmse": 12.756360430989417,
+    "mae": 12.254204750061035,
+    "relative_l2": 0.49281173944473267,
+    "prediction_min": 12.833832740783691,
+    "prediction_max": 13.453709602355957
+  },
+  "test": {
+    "mse": 168.4561309814453,
+    "rmse": 12.979065104291807,
+    "mae": 12.38786506652832,
+    "relative_l2": 0.4979476034641266,
+    "prediction_min": 12.849401473999023,
+    "prediction_max": 13.454316139221191
+  }
+}

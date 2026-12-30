@@ -5,3 +5,4 @@ users.json
 hello_links.json
 profiles.json
 alert_history.csv
+.env

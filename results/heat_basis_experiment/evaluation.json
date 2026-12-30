@@ -1,0 +1,85 @@
+{
+  "model": "Heat basis surrogate",
+  "scope": "Simulation grid only; physical units and alpha unconfirmed",
+  "threshold_note": "Existing demo thresholds, not validated turbine limits",
+  "splits": {
+    "validation": {
+      "all": {
+        "rows": 4292,
+        "mae": 1.0647103735427937e-05,
+        "mse": 6.847277940706814e-10,
+        "rmse": 2.616730391291165e-05
+      },
+      "above_50": {
+        "rows": 14,
+        "mae": 0.00015829377937086924,
+        "mse": 1.091137509285525e-07,
+        "rmse": 0.0003303237062769678
+      },
+      "above_75": {
+        "rows": 5,
+        "mae": 0.00039995302872739555,
+        "mse": 3.041835716463521e-07,
+        "rmse": 0.0005515283960471592
+      },
+      "relative_l2": 1.010911787209349e-06,
+      "prediction_min": 25.0,
+      "prediction_max": 100.00108824760285,
+      "demo_threshold_checks": {
+        "warning": {
+          "threshold": 70,
+          "true_positive": 6,
+          "false_positive": 0,
+          "false_negative": 0,
+          "true_negative": 4286
+        },
+        "critical": {
+          "threshold": 90,
+          "true_positive": 4,
+          "false_positive": 0,
+          "false_negative": 0,
+          "true_negative": 4288
+        }
+      }
+    },
+    "test": {
+      "all": {
+        "rows": 4292,
+        "mae": 1.0649206954509281e-05,
+        "mse": 4.908706334545225e-10,
+        "rmse": 2.215560049862162e-05
+      },
+      "above_50": {
+        "rows": 18,
+        "mae": 7.906648965061436e-05,
+        "mse": 3.5794272723920616e-08,
+        "rmse": 0.00018919374388155815
+      },
+      "above_75": {
+        "rows": 4,
+        "mae": 0.0002965144744102588,
+        "mse": 1.5935858592095142e-07,
+        "rmse": 0.00039919742724741025
+      },
+      "relative_l2": 8.500094763430859e-07,
+      "prediction_min": 25.0,
+      "prediction_max": 100.00024432039707,
+      "demo_threshold_checks": {
+        "warning": {
+          "threshold": 70,
+          "true_positive": 4,
+          "false_positive": 0,
+          "false_negative": 0,
+          "true_negative": 4288
+        },
+        "critical": {
+          "threshold": 90,
+          "true_positive": 3,
+          "false_positive": 0,
+          "false_negative": 0,
+          "true_negative": 4289
+        }
+      }
+    }
+  }
+}

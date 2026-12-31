@@ -10,30 +10,25 @@ ScrollView {
     contentWidth: availableWidth
     clip: true
 
-    readonly property var mi: (typeof modelInfo !== "undefined" && modelInfo) ? modelInfo : ({})
-    readonly property var miDataset: (mi && mi.dataset) ? mi.dataset : ({})
+    readonly property var mi: (typeof modelInfo !== "undefined" && modelInfo && modelInfo.data) ? modelInfo.data : ({})
     readonly property var miPushed: (mi && mi.pushed_checkpoint) ? mi.pushed_checkpoint : ({})
     readonly property string modelName: mi.model_name ? String(mi.model_name) : "2D transient heat PINN"
-    readonly property string archText: (mi.architecture ? String(mi.architecture) : "3-32-32-1")
-                                     + " (" + (mi.activation ? String(mi.activation) : "Tanh") + ")"
-    readonly property string checkpointFile: mi.checkpoint_file ? String(mi.checkpoint_file) : "aerotwin_pinn_2d.pth"
+    readonly property string archText: mi.architecture ? String(mi.architecture) : "Not available"
+    readonly property string inputsText: mi.inputs ? String(mi.inputs) : "Not available"
+    readonly property string checkpointFile: mi.checkpoint_file ? String(mi.checkpoint_file) : "Not available"
     readonly property string statusBadgeText: mi.status ? String(mi.status) : "NOT VALIDATED"
-    readonly property string unitText: mi.unit ? String(mi.unit) : "C"
-    readonly property string optimizerText: (mi.optimizer ? String(mi.optimizer) : "Adam")
-                                          + " · lr " + (mi.learning_rate !== undefined ? String(mi.learning_rate) : "0.001")
-    readonly property string collocationText: (mi.collocation_points_per_epoch !== undefined ? String(mi.collocation_points_per_epoch) : "128")
-                                            + " / epoch"
-    readonly property string domainText: "x, y: " + (miDataset.x_min !== undefined ? miDataset.x_min : 0)
-                                       + "–" + (miDataset.x_max !== undefined ? miDataset.x_max : 0.5)
-                                       + " | t: " + (miDataset.t_min !== undefined ? miDataset.t_min : 0)
-                                       + "–" + (miDataset.t_max !== undefined ? miDataset.t_max : 10)
-                                       + " " + (miDataset.t_unit ? miDataset.t_unit : "s")
-    readonly property string tempRangeText: (miDataset.temperature_min !== undefined ? miDataset.temperature_min : 25)
-                                          + " to " + (miDataset.temperature_max !== undefined ? miDataset.temperature_max : 100)
-                                          + " °" + unitText + " (provisional)"
-    readonly property string pushedMseText: miPushed.test_mse !== undefined ? Number(miPushed.test_mse).toFixed(3) : "171.437"
-    readonly property string pushedRmseText: miPushed.test_rmse !== undefined ? Number(miPushed.test_rmse).toFixed(3) : "13.093"
-    readonly property string pushedRelL2Text: miPushed.relative_l2 !== undefined ? Number(miPushed.relative_l2).toFixed(4) : "0.5023"
+    readonly property string statusNote: mi.status_note ? String(mi.status_note) : ""
+    readonly property string unitText: mi.temperature_unit ? String(mi.temperature_unit) : "Not confirmed"
+    readonly property string optimizerText: mi.optimizer ? String(mi.optimizer) : "Not available"
+    readonly property string collocationText: mi.collocation_points ? String(mi.collocation_points) : "Not available"
+    readonly property string tempRangeText: (mi.dataset_temperature_range ? String(mi.dataset_temperature_range) : "Not available")
+                                          + " " + unitText
+    readonly property string pushedRmseText: (miPushed.test_rmse !== undefined && miPushed.test_rmse !== null)
+                                           ? Number(miPushed.test_rmse).toFixed(3) : "Not available"
+    readonly property string pushedRelL2Text: (miPushed.relative_l2 !== undefined && miPushed.relative_l2 !== null)
+                                            ? Number(miPushed.relative_l2).toFixed(4) : "Not available"
+    readonly property string physicsResidualText: mi.physics_residual ? String(mi.physics_residual) : "Not available"
+    readonly property string boundaryErrorText: mi.boundary_error ? String(mi.boundary_error) : "Not available"
 
     ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
@@ -141,7 +136,7 @@ ScrollView {
 
                     Text {
                         Layout.fillWidth: true
-                        text: "AeroTwin monitors the active " + overviewPage.modelName + " surrogate checkpoint (" + overviewPage.checkpointFile + "). Metrics shown below reflect the pushed checkpoint test evaluation; temperature unit (°" + overviewPage.unitText + ") is provisional and pending confirmation."
+                        text: "AeroTwin monitors the active " + overviewPage.modelName + " surrogate checkpoint (" + overviewPage.checkpointFile + "). Metrics shown below reflect the pushed checkpoint test evaluation; temperature unit: " + overviewPage.unitText + "."
                         color: Theme.textSecondary
                         font.family: Theme.fontSans
                         font.pixelSize: 12
@@ -189,9 +184,12 @@ ScrollView {
                 Layout.minimumWidth: 0
                 Layout.preferredHeight: Math.max(166, implicitHeight)
                 title: "MODEL INFO"
-                tooltipText: "Architecture, checkpoint, input domain, dataset temperature range, optimizer, and collocation budget."
+                tooltipText: overviewPage.statusNote.length > 0
+                    ? overviewPage.statusNote
+                    : "Architecture, checkpoint, inputs, dataset temperature range, optimizer, and collocation budget."
                 statusBadge: overviewPage.statusBadgeText
                 statusBadgeTone: "warning"
+                statusBadgeTooltip: overviewPage.statusNote
 
                 bodyContent: GridLayout {
                     anchors.left: parent.left
@@ -201,12 +199,12 @@ ScrollView {
                     columnSpacing: 12
                     rowSpacing: 10
 
-                    // Cell 1: INPUT DOMAIN
+                    // Cell 1: MODEL NAME
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 4
                         Text {
-                            text: "INPUT DOMAIN"
+                            text: "MODEL NAME"
                             color: Theme.textMuted
                             font.family: Theme.fontSans
                             font.pixelSize: 10
@@ -215,7 +213,7 @@ ScrollView {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: overviewPage.domainText
+                            text: overviewPage.modelName
                             color: Theme.textPrimary
                             font.family: Theme.fontMono
                             font.pixelSize: 12
@@ -224,12 +222,12 @@ ScrollView {
                         }
                     }
 
-                    // Cell 2: TEMP RANGE (PROVISIONAL UNIT)
+                    // Cell 2: ARCHITECTURE
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 4
                         Text {
-                            text: "DATASET TEMP RANGE"
+                            text: "ARCHITECTURE"
                             color: Theme.textMuted
                             font.family: Theme.fontSans
                             font.pixelSize: 10
@@ -238,11 +236,11 @@ ScrollView {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: overviewPage.tempRangeText
-                            color: Theme.accentAmber
+                            text: overviewPage.archText
+                            color: Theme.textPrimary
                             font.family: Theme.fontMono
                             font.pixelSize: 12
-                            font.weight: Font.Bold
+                            font.weight: Font.DemiBold
                             wrapMode: Text.WordWrap
                         }
                     }
@@ -270,12 +268,12 @@ ScrollView {
                         }
                     }
 
-                    // Cell 4: NETWORK SIZE
+                    // Cell 4: INPUTS
                     ColumnLayout {
                         Layout.fillWidth: true
                         spacing: 4
                         Text {
-                            text: "NETWORK SIZE"
+                            text: "INPUTS"
                             color: Theme.textMuted
                             font.family: Theme.fontSans
                             font.pixelSize: 10
@@ -284,10 +282,10 @@ ScrollView {
                         }
                         Text {
                             Layout.fillWidth: true
-                            text: overviewPage.archText
+                            text: overviewPage.inputsText
                             color: Theme.textPrimary
                             font.family: Theme.fontMono
-                            font.pixelSize: 12
+                            font.pixelSize: 11
                             font.weight: Font.DemiBold
                             wrapMode: Text.WordWrap
                         }
@@ -338,6 +336,30 @@ ScrollView {
                             wrapMode: Text.WordWrap
                         }
                     }
+
+                    // Cell 7: DATASET RANGE & UNIT
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.columnSpan: overviewPage.availableWidth < 520 ? 2 : 3
+                        spacing: 4
+                        Text {
+                            text: "DATASET RANGE & UNIT"
+                            color: Theme.textMuted
+                            font.family: Theme.fontSans
+                            font.pixelSize: 10
+                            font.weight: Font.DemiBold
+                            font.letterSpacing: 0.6
+                        }
+                        Text {
+                            Layout.fillWidth: true
+                            text: overviewPage.tempRangeText
+                            color: Theme.accentAmber
+                            font.family: Theme.fontMono
+                            font.pixelSize: 12
+                            font.weight: Font.Bold
+                            wrapMode: Text.WordWrap
+                        }
+                    }
                 }
             }
         }
@@ -381,7 +403,7 @@ ScrollView {
             AnimatedMetricCard {
                 title: "RMSE"
                 targetText: overviewPage.pushedRmseText
-                subtitle: "Pushed checkpoint · °" + overviewPage.unitText + " (provisional)"
+                subtitle: "Pushed checkpoint · unit: " + overviewPage.unitText
                 tooltipText: "Root mean square error for the pushed checkpoint on the test set."
                 useLightGradient: true
                 lightGradStart: Theme.metricBlueStart
@@ -399,10 +421,10 @@ ScrollView {
             }
 
             AnimatedMetricCard {
-                title: "TEST MSE"
-                targetText: overviewPage.pushedMseText
-                subtitle: "Pushed checkpoint · °" + overviewPage.unitText + "² (provisional)"
-                tooltipText: "Mean squared error on the test set for the pushed checkpoint."
+                title: "PHYSICS RESIDUAL"
+                targetText: overviewPage.physicsResidualText
+                subtitle: "Not reported for pushed checkpoint"
+                tooltipText: "Physics residual is not available for the pushed checkpoint."
                 useLightGradient: true
                 lightGradStart: Theme.metricCyanStart
                 lightGradEnd: Theme.metricCyanEnd
@@ -410,9 +432,9 @@ ScrollView {
 
             AnimatedMetricCard {
                 title: "BOUNDARY ERROR"
-                targetText: "N/A"
-                subtitle: "Sample omitted · not reported"
-                tooltipText: "Boundary error is not reported for the pushed checkpoint."
+                targetText: overviewPage.boundaryErrorText
+                subtitle: "Not reported for pushed checkpoint"
+                tooltipText: "Boundary error is not available for the pushed checkpoint."
                 useLightGradient: true
                 lightGradStart: Theme.metricPinkStart
                 lightGradEnd: Theme.metricPinkEnd
@@ -535,9 +557,9 @@ ScrollView {
 
                     Repeater {
                         model: [
-                            "Model status: NOT VALIDATED. Pushed checkpoint test metrics (RMSE " + overviewPage.pushedRmseText + ", rel. L2 " + overviewPage.pushedRelL2Text + ") indicate high residual error.",
-                            "Temperature unit (°" + overviewPage.unitText + ") is provisional and must be confirmed against the training dataset specification.",
-                            "Trained domain covers " + overviewPage.domainText + " with dataset temperature range " + overviewPage.tempRangeText + "; extrapolation outside this domain is unreliable."
+                            "Model status: " + overviewPage.statusBadgeText + ". Pushed checkpoint test metrics (RMSE " + overviewPage.pushedRmseText + ", rel. L2 " + overviewPage.pushedRelL2Text + ") indicate high residual error.",
+                            "Temperature unit: " + overviewPage.unitText + ". Must be confirmed against the training dataset specification.",
+                            "Inputs cover " + overviewPage.inputsText + " with dataset temperature range " + overviewPage.tempRangeText + "; extrapolation outside this domain is unreliable."
                         ]
 
                         delegate: RowLayout {

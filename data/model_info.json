@@ -1,40 +1,29 @@
 {
   "model_name": "2D transient heat PINN",
-  "architecture": "3-32-32-1",
-  "activation": "Tanh",
+  "architecture": "3-32-32-1, Tanh",
+  "inputs": "x, y in 0-0.5 and time in 0-10 s (normalised: 2x, 2y, t/10)",
   "checkpoint_file": "aerotwin_pinn_2d.pth",
+  "optimizer": "Adam, learning rate 0.001",
+  "collocation_points": "128 per epoch",
+  "dataset_temperature_range": "25 to 100",
+  "temperature_unit": "C (provisional, not confirmed)",
   "status": "NOT VALIDATED",
-  "validated": false,
-  "unit": "C",
-  "unit_note": "provisional, to be confirmed",
-  "optimizer": "Adam",
-  "learning_rate": 0.001,
-  "collocation_points_per_epoch": 128,
-  "dataset": {
-    "temperature_min": 25,
-    "temperature_max": 100,
-    "x_min": 0,
-    "x_max": 0.5,
-    "y_min": 0,
-    "y_max": 0.5,
-    "t_min": 0,
-    "t_max": 10,
-    "t_unit": "s"
-  },
+  "status_note": "Checkpoint is available for development. Hotspots are still missed and no validated checkpoint date is confirmed.",
   "pushed_checkpoint": {
-    "name": "aerotwin_pinn_2d.pth",
     "label": "Pushed checkpoint",
+    "epochs": "Not recorded",
     "test_mse": 171.437,
     "test_rmse": 13.093,
-    "relative_l2": 0.5023
+    "relative_l2": 0.5023,
+    "prediction_range_on_test_set": "12.65 to 13.34"
   },
-  "extra_run": {
-    "name": "extra_run_300ep (experiment)",
-    "label": "Experiment",
-    "is_experiment": true,
+  "experiment_run": {
+    "label": "Experiment: 300-epoch rerun with history logging",
     "epochs": 300,
-    "final_train_loss": 167.212,
+    "final_training_loss": 167.212,
     "test_rmse": 12.979,
     "relative_l2": 0.4979
-  }
+  },
+  "physics_residual": "Not available",
+  "boundary_error": "Not available"
 }

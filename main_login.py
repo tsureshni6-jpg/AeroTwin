@@ -11,7 +11,7 @@ from login_window import LoginWindow
 from temperature_feed import TemperatureFeed, BLADES
 from bridge.prediction_bridge import PredictionBridge   # Task 7: prediction
 from bridge.limits import load_limits                   # Task 7: limits
-from bridge.model_info import load_model_info           # real model metadata
+from bridge.model_info import ModelInfo                 # real model metadata
 from bridge.alert_manager import AlertManager           # Task 8: alerts
 from bridge.user_profile import UserProfile
 from bridge.assistant_engine import AssistantEngine
@@ -36,6 +36,7 @@ class AeroTwinApp:
         self.engine = None
         self.feed = None
         self.prediction_bridge = None
+        self.model_info = None
         self.alert_manager = None
         self.user_profile = None
         self.assistant_engine = None
@@ -76,6 +77,7 @@ class AeroTwinApp:
         self.feed, using_backend = self._create_feed()
         print("Feed:", "backend (MonitoringFeed)" if using_backend else "demo (TemperatureFeed)")
         self.prediction_bridge = PredictionBridge()
+        self.model_info = ModelInfo()
         self.alert_manager = AlertManager(BLADES)
         self.user_profile = UserProfile()
         self.user_profile.load(username)
@@ -96,7 +98,7 @@ class AeroTwinApp:
         context.setContextProperty("predictionBridge", self.prediction_bridge)
         context.setContextProperty("alertManager", self.alert_manager)
         context.setContextProperty("limits", load_limits())
-        context.setContextProperty("modelInfo", load_model_info())
+        context.setContextProperty("modelInfo", self.model_info)
         context.setContextProperty("userProfile", self.user_profile)
         context.setContextProperty("assistantEngine", self.assistant_engine)
         context.setContextProperty("voiceBridge", self.voice_bridge)

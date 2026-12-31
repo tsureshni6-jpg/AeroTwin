@@ -1,57 +1,53 @@
+"""bridge/model_info.py - exposes data/model_info.json to QML as a QObject property map."""
 import json
 from pathlib import Path
+
+from PySide6.QtCore import Property, QObject
 
 MODEL_INFO_PATH = Path(__file__).resolve().parent.parent / "data" / "model_info.json"
 
 DEFAULTS = {
     "model_name": "2D transient heat PINN",
-    "architecture": "3-32-32-1",
-    "activation": "Tanh",
-    "checkpoint_file": "aerotwin_pinn_2d.pth",
+    "architecture": "Not available",
+    "inputs": "Not available",
+    "checkpoint_file": "Not available",
+    "optimizer": "Not available",
+    "collocation_points": "Not available",
+    "dataset_temperature_range": "Not available",
+    "temperature_unit": "Not confirmed",
     "status": "NOT VALIDATED",
-    "validated": False,
-    "unit": "C",
-    "unit_note": "provisional, to be confirmed",
-    "optimizer": "Adam",
-    "learning_rate": 0.001,
-    "collocation_points_per_epoch": 128,
-    "dataset": {
-        "temperature_min": 25,
-        "temperature_max": 100,
-        "x_min": 0,
-        "x_max": 0.5,
-        "y_min": 0,
-        "y_max": 0.5,
-        "t_min": 0,
-        "t_max": 10,
-        "t_unit": "s",
-    },
+    "status_note": "Model metadata file (data/model_info.json) is missing or could not be read.",
     "pushed_checkpoint": {
-        "name": "aerotwin_pinn_2d.pth",
         "label": "Pushed checkpoint",
-        "test_mse": 171.437,
-        "test_rmse": 13.093,
-        "relative_l2": 0.5023,
+        "epochs": "Not recorded",
+        "test_mse": None,
+        "test_rmse": None,
+        "relative_l2": None,
+        "prediction_range_on_test_set": "Not available",
     },
-    "extra_run": {
-        "name": "extra_run_300ep (experiment)",
-        "label": "Experiment",
-        "is_experiment": True,
-        "epochs": 300,
-        "final_train_loss": 167.212,
-        "test_rmse": 12.979,
-        "relative_l2": 0.4979,
+    "experiment_run": {
+        "label": "Experiment run",
+        "epochs": "Not recorded",
+        "final_training_loss": None,
+        "test_rmse": None,
+        "relative_l2": None,
     },
+    "physics_residual": "Not available",
+    "boundary_error": "Not available",
 }
 
 
 def load_model_info() -> dict:
+    """Read data/model_info.json (UTF-8) with safe fallback to DEFAULTS."""
+    merged = {
+        k: (dict(v) if isinstance(v, dict) else v)
+        for k, v in DEFAULTS.items()
+    }
     try:
         with open(MODEL_INFO_PATH, encoding="utf-8") as f:
             data = json.load(f)
         if not isinstance(data, dict):
-            return dict(DEFAULTS)
-        merged = dict(DEFAULTS)
+            return merged
         for key, value in data.items():
             if isinstance(value, dict) and isinstance(merged.get(key), dict):
                 sub = dict(merged[key])
@@ -61,4 +57,16 @@ def load_model_info() -> dict:
                 merged[key] = value
         return merged
     except Exception:
-        return dict(DEFAULTS)
+        return merged
+
+
+class ModelInfo(QObject):
+    """QObject wrapper exposing data/model_info.json as a QVariantMap to QML."""
+
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self._data = load_model_info()
+
+    @Property("QVariantMap", constant=True)
+    def data(self):
+        return self._data

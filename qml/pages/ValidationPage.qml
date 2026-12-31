@@ -32,19 +32,19 @@ ColumnLayout {
     height: Math.max(implicitHeight, validationScroll.availableHeight)
     spacing: 16
 
-    readonly property var mi: (typeof modelInfo !== "undefined" && modelInfo) ? modelInfo : ({})
+    readonly property var mi: (typeof modelInfo !== "undefined" && modelInfo && modelInfo.data) ? modelInfo.data : ({})
     readonly property var miPushed: (mi && mi.pushed_checkpoint) ? mi.pushed_checkpoint : ({})
-    readonly property var miExtra: (mi && mi.extra_run) ? mi.extra_run : ({})
+    readonly property var miExp: (mi && mi.experiment_run) ? mi.experiment_run : ({})
     readonly property string modelLabel: mi.model_name ? String(mi.model_name) : "2D transient heat PINN"
-    readonly property string unitText: mi.unit ? String(mi.unit) : "C"
+    readonly property string unitText: mi.temperature_unit ? String(mi.temperature_unit) : "Not confirmed"
     readonly property string statusBadgeText: mi.status ? String(mi.status) : "NOT VALIDATED"
-    readonly property string pushedMseText: miPushed.test_mse !== undefined ? Number(miPushed.test_mse).toFixed(3) : "171.437"
-    readonly property string pushedRmseText: miPushed.test_rmse !== undefined ? Number(miPushed.test_rmse).toFixed(3) : "13.093"
-    readonly property string pushedRelL2Text: miPushed.relative_l2 !== undefined ? Number(miPushed.relative_l2).toFixed(4) : "0.5023"
-    readonly property string extraEpochsText: miExtra.epochs !== undefined ? String(miExtra.epochs) : "300"
-    readonly property string extraLossText: miExtra.final_train_loss !== undefined ? Number(miExtra.final_train_loss).toFixed(3) : "167.212"
-    readonly property string extraRmseText: miExtra.test_rmse !== undefined ? Number(miExtra.test_rmse).toFixed(3) : "12.979"
-    readonly property string extraRelL2Text: miExtra.relative_l2 !== undefined ? Number(miExtra.relative_l2).toFixed(4) : "0.4979"
+    readonly property string pushedMseText: (miPushed.test_mse !== undefined && miPushed.test_mse !== null) ? Number(miPushed.test_mse).toFixed(3) : "Not available"
+    readonly property string pushedRmseText: (miPushed.test_rmse !== undefined && miPushed.test_rmse !== null) ? Number(miPushed.test_rmse).toFixed(3) : "Not available"
+    readonly property string pushedRelL2Text: (miPushed.relative_l2 !== undefined && miPushed.relative_l2 !== null) ? Number(miPushed.relative_l2).toFixed(4) : "Not available"
+    readonly property string extraEpochsText: (miExp.epochs !== undefined && miExp.epochs !== null) ? String(miExp.epochs) : "Not recorded"
+    readonly property string extraLossText: (miExp.final_training_loss !== undefined && miExp.final_training_loss !== null) ? Number(miExp.final_training_loss).toFixed(3) : "Not available"
+    readonly property string extraRmseText: (miExp.test_rmse !== undefined && miExp.test_rmse !== null) ? Number(miExp.test_rmse).toFixed(3) : "Not available"
+    readonly property string extraRelL2Text: (miExp.relative_l2 !== undefined && miExp.relative_l2 !== null) ? Number(miExp.relative_l2).toFixed(4) : "Not available"
 
     readonly property var syncSample: AppState.sampleField(AppState.probeNormX, AppState.probeNormY)
 
@@ -310,7 +310,7 @@ ColumnLayout {
                 Layout.minimumWidth: 0
                 horizontalAlignment: validationScroll.availableWidth < 680 ? Text.AlignLeft : Text.AlignRight
                 wrapMode: Text.WordWrap
-                text: "Status: " + validationPage.statusBadgeText + " · Unit: °" + validationPage.unitText + " (provisional, to be confirmed)"
+                text: "Status: " + validationPage.statusBadgeText + " · Unit: " + validationPage.unitText
                 color: Theme.accentAmber
                 font.family: Theme.fontMono
                 font.pixelSize: 11
@@ -329,7 +329,7 @@ ColumnLayout {
                 statusText: validationPage.statusBadgeText
                 statusTone: "warning"
                 value: validationPage.pushedRmseText
-                subtitle: "Pushed checkpoint · °" + validationPage.unitText + " (provisional)"
+                subtitle: "Pushed checkpoint · unit: " + validationPage.unitText
                 tooltipText: "Test RMSE for pushed checkpoint aerotwin_pinn_2d.pth."
             }
 

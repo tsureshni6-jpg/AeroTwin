@@ -6,7 +6,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 
 from bridge.prediction_bridge import PredictionBridge
 from bridge.limits import load_limits
-from bridge.model_info import load_model_info
+from bridge.model_info import ModelInfo
 
 
 def main():
@@ -16,9 +16,10 @@ def main():
     engine = QQmlApplicationEngine()
 
     prediction_bridge = PredictionBridge()  # keep this variable so Python does not delete it
+    model_info = ModelInfo()                # keep reference alive while QML uses it
     engine.rootContext().setContextProperty("predictionBridge", prediction_bridge)
     engine.rootContext().setContextProperty("limits", load_limits())
-    engine.rootContext().setContextProperty("modelInfo", load_model_info())
+    engine.rootContext().setContextProperty("modelInfo", model_info)
 
     qml_file = Path(__file__).parent / "qml" / "Main.qml"
 

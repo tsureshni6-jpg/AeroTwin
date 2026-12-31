@@ -111,7 +111,7 @@ Item {
 
         Item { Layout.fillHeight: true; visible: metricCard.detailRows.length === 0 }
 
-        // Primary numeric KPI mode (JetBrains Mono in dark mode; GradientText in light mode)
+        // Primary numeric KPI mode (JetBrains Mono in dark mode; crisp accent text in light mode)
         Item {
             visible: metricCard.detailRows.length === 0
             Layout.fillWidth: true
@@ -127,6 +127,8 @@ Item {
                 color: Theme.isDark ? Theme.accentAmber : metricCard.lightGradStart
                 font.family: Theme.isDark ? Theme.fontMono : Theme.fontSans
                 font.pixelSize: Theme.typeValue
+                fontSizeMode: Text.HorizontalFit
+                minimumPixelSize: 14
                 font.weight: Theme.weightValue
                 font.letterSpacing: Theme.spacingValue
                 elide: Text.ElideRight
@@ -142,7 +144,7 @@ Item {
                 startColor: metricCard.lightGradStart
                 endColor: metricCard.lightGradEnd
                 fontFamily: Theme.fontSans
-                fontPixelSize: Theme.typeValue
+                fontPixelSize: metricCard.value.length > 10 ? 19 : Theme.typeValue
                 fontWeight: Theme.weightValue
                 fontLetterSpacing: Theme.spacingValue
                 elide: Text.ElideRight

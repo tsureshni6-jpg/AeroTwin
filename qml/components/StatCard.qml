@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import ".."
 
@@ -11,6 +12,7 @@ Item {
     property color rightLabelColor: Theme.accentCyan
     property string statusBadge: ""
     property string statusBadgeTone: "normal"   // "normal" | "warning" | "critical"
+    property string statusBadgeTooltip: ""
     property alias bodyContent: bodyContainer.data
     property alias headerExtra: headerRightSlot.data
     property int cardPadding: Theme.cardPad
@@ -88,6 +90,7 @@ Item {
             }
 
             Rectangle {
+                id: badgeRect
                 visible: card.statusBadge.length > 0
                 height: 22
                 implicitWidth: badgeRow.implicitWidth + 16
@@ -120,6 +123,35 @@ Item {
                         font.pixelSize: 10
                         font.weight: Font.Bold
                         font.letterSpacing: 0.5
+                    }
+                }
+
+                HoverHandler {
+                    id: badgeHover
+                    cursorShape: card.statusBadgeTooltip.length > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
+                }
+
+                ToolTip {
+                    visible: badgeHover.hovered && card.statusBadgeTooltip.length > 0
+                    delay: 150
+                    timeout: 8000
+                    padding: 10
+                    y: badgeRect.height + 6
+
+                    contentItem: Text {
+                        text: card.statusBadgeTooltip
+                        color: Theme.textPrimary
+                        font.family: Theme.fontSans
+                        font.pixelSize: 12
+                        wrapMode: Text.WordWrap
+                        width: Math.min(implicitWidth, 260)
+                    }
+
+                    background: Rectangle {
+                        color: Theme.tooltipBg
+                        border.color: Theme.tooltipBorder
+                        border.width: 1
+                        radius: 8
                     }
                 }
             }

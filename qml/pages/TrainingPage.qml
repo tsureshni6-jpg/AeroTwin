@@ -32,48 +32,54 @@ ColumnLayout {
     height: Math.max(implicitHeight, trainingScroll.availableHeight)
     spacing: 14
 
-    readonly property var mi: (typeof modelInfo !== "undefined" && modelInfo) ? modelInfo : ({})
+    readonly property var mi: (typeof modelInfo !== "undefined" && modelInfo && modelInfo.data) ? modelInfo.data : ({})
     readonly property var miPushed: (mi && mi.pushed_checkpoint) ? mi.pushed_checkpoint : ({})
-    readonly property var miExtra: (mi && mi.extra_run) ? mi.extra_run : ({})
-    readonly property string archLabel: (mi.architecture ? String(mi.architecture) : "3-32-32-1")
-                                      + " " + (mi.activation ? String(mi.activation) : "Tanh")
-    readonly property real pushedMse: miPushed.test_mse !== undefined ? Number(miPushed.test_mse) : 171.437
-    readonly property real pushedRmse: miPushed.test_rmse !== undefined ? Number(miPushed.test_rmse) : 13.093
-    readonly property real pushedL2: miPushed.relative_l2 !== undefined ? Number(miPushed.relative_l2) : 0.5023
-    readonly property int extraEpochs: miExtra.epochs !== undefined ? Number(miExtra.epochs) : 300
-    readonly property real extraLoss: miExtra.final_train_loss !== undefined ? Number(miExtra.final_train_loss) : 167.212
-    readonly property real extraRmse: miExtra.test_rmse !== undefined ? Number(miExtra.test_rmse) : 12.979
-    readonly property real extraL2: miExtra.relative_l2 !== undefined ? Number(miExtra.relative_l2) : 0.4979
-    readonly property string optSummary: (mi.optimizer ? String(mi.optimizer) : "Adam")
-                                       + " · lr " + (mi.learning_rate !== undefined ? String(mi.learning_rate) : "0.001")
+    readonly property var miExp: (mi && mi.experiment_run) ? mi.experiment_run : ({})
+    readonly property string archLabel: mi.architecture ? String(mi.architecture) : "Not available"
+    readonly property real pushedMse: (miPushed.test_mse !== undefined && miPushed.test_mse !== null) ? Number(miPushed.test_mse) : 0
+    readonly property real pushedRmse: (miPushed.test_rmse !== undefined && miPushed.test_rmse !== null) ? Number(miPushed.test_rmse) : 0
+    readonly property real pushedL2: (miPushed.relative_l2 !== undefined && miPushed.relative_l2 !== null) ? Number(miPushed.relative_l2) : 0
+    readonly property string pushedEpochs: (miPushed.epochs !== undefined && miPushed.epochs !== null) ? String(miPushed.epochs) : "Not recorded"
+    readonly property int expEpochs: (miExp.epochs !== undefined && miExp.epochs !== null && !isNaN(Number(miExp.epochs))) ? Number(miExp.epochs) : 0
+    readonly property string expEpochsStr: (miExp.epochs !== undefined && miExp.epochs !== null) ? String(miExp.epochs) : "Not recorded"
+    readonly property real expLoss: (miExp.final_training_loss !== undefined && miExp.final_training_loss !== null) ? Number(miExp.final_training_loss) : 0
+    readonly property real expRmse: (miExp.test_rmse !== undefined && miExp.test_rmse !== null) ? Number(miExp.test_rmse) : 0
+    readonly property real expL2: (miExp.relative_l2 !== undefined && miExp.relative_l2 !== null) ? Number(miExp.relative_l2) : 0
+    readonly property string optSummary: mi.optimizer ? String(mi.optimizer) : "Not available"
+    readonly property real bestL2: {
+        var vals = []
+        if (miPushed.relative_l2 !== undefined && miPushed.relative_l2 !== null) vals.push(pushedL2)
+        if (miExp.relative_l2 !== undefined && miExp.relative_l2 !== null) vals.push(expL2)
+        return vals.length > 0 ? Math.min.apply(null, vals) : -1
+    }
 
     property int hoverEpochIdx: 4
     property var runs: [
         {
-            name: miPushed.name ? String(miPushed.name) : "aerotwin_pinn_2d.pth",
-            best: false,
+            name: miPushed.label ? String(miPushed.label) : "Pushed checkpoint",
+            best: (miPushed.relative_l2 !== undefined && miPushed.relative_l2 !== null && pushedL2 === bestL2),
             arch: archLabel,
-            epochs: "N/A",
+            epochs: pushedEpochs,
             l2: pushedL2,
-            l2Str: pushedL2.toFixed(4),
+            l2Str: (miPushed.relative_l2 !== undefined && miPushed.relative_l2 !== null) ? pushedL2.toFixed(4) : "N/A",
             rmse: pushedRmse,
-            rmseStr: pushedRmse.toFixed(3),
+            rmseStr: (miPushed.test_rmse !== undefined && miPushed.test_rmse !== null) ? pushedRmse.toFixed(3) : "N/A",
             mse: pushedMse,
             lossOrMse: pushedMse,
             date: "Pushed",
             color: "#EAB308"
         },
         {
-            name: miExtra.name ? String(miExtra.name) : "extra_run_300ep (experiment)",
-            best: false,
+            name: miExp.label ? String(miExp.label) : "Experiment run",
+            best: (miExp.relative_l2 !== undefined && miExp.relative_l2 !== null && expL2 === bestL2),
             arch: archLabel,
-            epochs: String(extraEpochs),
-            l2: extraL2,
-            l2Str: extraL2.toFixed(4),
-            rmse: extraRmse,
-            rmseStr: extraRmse.toFixed(3),
-            mse: extraLoss,
-            lossOrMse: extraLoss,
+            epochs: expEpochsStr,
+            l2: expL2,
+            l2Str: (miExp.relative_l2 !== undefined && miExp.relative_l2 !== null) ? expL2.toFixed(4) : "N/A",
+            rmse: expRmse,
+            rmseStr: (miExp.test_rmse !== undefined && miExp.test_rmse !== null) ? expRmse.toFixed(3) : "N/A",
+            mse: expLoss,
+            lossOrMse: expLoss,
             date: "Experiment",
             color: "#38BDF8"
         }
@@ -118,13 +124,23 @@ ColumnLayout {
             Layout.preferredWidth: trainingTopGrid.columns === 1 ? -1 : 46
             Layout.fillHeight: trainingTopGrid.columns === 2
             Layout.minimumHeight: 240
-            title: "TRAINING LOSS (SAMPLE CURVE)"
-            tooltipText: "Per-epoch curve is illustrative Sample data. Real extra experiment run (300 epochs) reported final training loss " + trainingPage.extraLoss.toFixed(3) + "."
-            rightLabel: trainingPage.optSummary + " · Sample"
+            title: "TRAINING LOSS"
+            tooltipText: "Sample curve, not the real training history. Experiment run (" + trainingPage.expEpochsStr + " epochs) reported final training loss " + trainingPage.expLoss.toFixed(3) + "."
+            rightLabel: trainingPage.optSummary
 
             bodyContent: ColumnLayout {
                 anchors.fill: parent
                 spacing: 8
+
+                Text {
+                    Layout.fillWidth: true
+                    text: "Sample curve, not the real training history"
+                    color: Theme.accentAmber
+                    font.family: Theme.fontSans
+                    font.pixelSize: 11
+                    font.weight: Font.DemiBold
+                    wrapMode: Text.WordWrap
+                }
 
                 // Legend
                 Flow {
@@ -157,7 +173,7 @@ ColumnLayout {
                         { epoch: "75 (Sample)",  tot: "Sample", pde: "Sample", bc: "Sample", dat: "Sample" },
                         { epoch: "150 (Sample)", tot: "Sample", pde: "Sample", bc: "Sample", dat: "Sample" },
                         { epoch: "225 (Sample)", tot: "Sample", pde: "Sample", bc: "Sample", dat: "Sample" },
-                        { epoch: String(trainingPage.extraEpochs) + " (Exp.)", tot: trainingPage.extraLoss.toFixed(3), pde: "N/A", bc: "N/A", dat: "N/A" }
+                        { epoch: trainingPage.expEpochsStr + " (Exp.)", tot: trainingPage.expLoss.toFixed(3), pde: "N/A", bc: "N/A", dat: "N/A" }
                     ]
 
                     Canvas {
@@ -205,7 +221,7 @@ ColumnLayout {
                             }
 
                             // X labels
-                            var xLabels = ["0", String(Math.round(trainingPage.extraEpochs / 2)), String(trainingPage.extraEpochs)]
+                            var xLabels = ["0", String(Math.round(trainingPage.expEpochs / 2)), trainingPage.expEpochsStr]
                             ctx.textAlign = "center"
                             ctx.textBaseline = "top"
                             for (var xi = 0; xi < 3; xi++) {
@@ -375,11 +391,11 @@ ColumnLayout {
                         Layout.preferredHeight: 38
                         radius: 8
                         property bool checked: trainingPage.selectedFlags[index]
-                        color: index === 0
+                        color: modelData.best
                             ? (Theme.isDark ? Theme.trainSelDark : Theme.trainSelLight)
                             : (rowMouse.containsMouse ? Theme.cardBgInner : "transparent")
-                        border.width: index === 0 ? 1 : 0
-                        border.color: index === 0 ? Theme.cardBorderHover : "transparent"
+                        border.width: modelData.best ? 1 : 0
+                        border.color: modelData.best ? Theme.cardBorderHover : "transparent"
 
                         RowLayout {
                             anchors.fill: parent
@@ -442,7 +458,7 @@ ColumnLayout {
 
                             Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.4; elide: Text.ElideRight; text: modelData.arch;   color: Theme.textSecondary; font.family: Theme.fontMono; font.pixelSize: 11 }
                             Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.1; elide: Text.ElideRight; text: modelData.epochs; color: Theme.textPrimary;   font.family: Theme.fontMono; font.pixelSize: 11; font.weight: Font.DemiBold }
-                            Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.1; elide: Text.ElideRight; text: modelData.l2Str;  color: index === 0 ? Theme.accentAmber : Theme.textPrimary; font.family: Theme.fontMono; font.pixelSize: 11; font.weight: Font.Bold }
+                            Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.1; elide: Text.ElideRight; text: modelData.l2Str;  color: modelData.best ? Theme.accentAmber : Theme.textPrimary; font.family: Theme.fontMono; font.pixelSize: 11; font.weight: Font.Bold }
                             Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.1; elide: Text.ElideRight; text: modelData.rmseStr;color: Theme.textPrimary;   font.family: Theme.fontMono; font.pixelSize: 11; font.weight: Font.Medium }
                             Text { Layout.fillWidth: true; Layout.minimumWidth: 0; Layout.preferredWidth: 1.3; elide: Text.ElideRight; text: modelData.date;   color: Theme.textMuted;     font.family: Theme.fontMono; font.pixelSize: 10; horizontalAlignment: Text.AlignRight }
                         }
@@ -558,6 +574,17 @@ ColumnLayout {
                         font.pixelSize: 10
                         font.weight: Font.DemiBold
                         font.letterSpacing: 0.5
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        text: "Sample curve, not the real training history"
+                        color: Theme.accentAmber
+                        font.family: Theme.fontSans
+                        font.pixelSize: 9
+                        font.weight: Font.Medium
+                        wrapMode: Text.WordWrap
                     }
 
                     RowLayout {

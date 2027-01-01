@@ -141,3 +141,30 @@ def predict(x: float, y: float, time_s: float) -> dict:
     base = 60 + 20 * x + 10 * y
     return {"predicted": round(base + time_s * 0.8, 2), "unit": UNIT, "is_demo": True,
             "validated": False, "source": "Demo formula", "note": note}
+
+def predict_curve(x: float, y: float, points: int = 21) -> dict:
+    """Predicted temperature at `points` times between 0 and 10 s for one position (x, y)."""
+    x, y = float(x), float(y)
+    _check(x, "x", X_RANGE)
+    _check(y, "y", Y_RANGE)
+    points = max(2, min(int(points), 101))
+    span = T_RANGE[1] - T_RANGE[0]
+    times = [round(T_RANGE[0] + i * span / (points - 1), 3) for i in range(points)]
+
+    note = ""
+    if USE_MODEL:
+        loaded = _get_model()
+        if loaded is not None:
+            model, _ = loaded
+            from prediction import predict_temperatures   # Sindhu's batch function
+            rows = [[2.0 * x, 2.0 * y, t / 10.0] for t in times]
+            values = [round(float(v), 2) for v in predict_temperatures(model, rows)]
+            return {"times": times, "values": values, "unit": UNIT, "is_demo": False,
+                    "validated": False, "source": "PINN 2D checkpoint (not validated)",
+                    "note": ""}
+        note = "Model not available, showing demo values: " + (_state["error"] or "unknown reason")
+
+    values = [round(60 + 20 * x + 10 * y + t * 0.8, 2) for t in times]
+    return {"times": times, "values": values, "unit": UNIT, "is_demo": True,
+            "validated": False, "source": "Demo formula", "note": note}
+

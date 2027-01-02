@@ -1,0 +1,25 @@
+{
+  "scope": "Local CPU simulation inference, including adapter overhead",
+  "platform": "Windows",
+  "torch_version": "2.15.0+cpu",
+  "torch_threads": 1,
+  "warmup_calls_per_measurement": 5,
+  "model_load_ms": 124.303,
+  "single_point": {
+    "repeats": 100,
+    "median_ms": 0.33345,
+    "p95_ms": 0.3895
+  },
+  "batch": {
+    "points": 256,
+    "repeats": 100,
+    "median_ms": 0.6549,
+    "p95_ms": 1.4325
+  },
+  "grid": {
+    "points": 2601,
+    "repeats": 100,
+    "median_ms": 3.336,
+    "p95_ms": 13.8893
+  }
+}
